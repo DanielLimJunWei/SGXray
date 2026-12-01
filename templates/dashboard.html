@@ -205,12 +205,13 @@
           <pattern id="ht-gains" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.35" fill="#3A73FF"/></pattern>
           <pattern id="ht-divs" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.6" fill="#E3A35E"/></pattern>
           <clipPath id="xray-reveal"><rect id="xray-reveal-rect" x="0" y="0" width="4000" height="340"/></clipPath>
+          <clipPath id="xray-unscanned"><rect id="xray-unscanned-rect" x="0" y="0" width="4000" height="340"/></clipPath>
           <linearGradient id="xray-trail" x1="0" x2="1"><stop offset="0" stop-color="#9CC4FF" stop-opacity="0"/><stop offset="1" stop-color="#9CC4FF" stop-opacity="0.16"/></linearGradient>
           <linearGradient id="xray-bloom" x1="0" x2="1"><stop offset="0" stop-color="#9CC4FF" stop-opacity="0"/><stop offset="0.5" stop-color="#BFD6FF" stop-opacity="0.38"/><stop offset="1" stop-color="#9CC4FF" stop-opacity="0"/></linearGradient>
           <linearGradient id="xray-tube" x1="0" x2="1"><stop offset="0" stop-color="#5B86D6"/><stop offset="0.5" stop-color="#F6F9FF"/><stop offset="1" stop-color="#5B86D6"/></linearGradient>
         </defs>
         <g class="axis" id="xray-axis"></g>
-        <path id="xray-plain" fill="none" stroke="#EEE7DC" stroke-width="2" stroke-linejoin="round" opacity="0"/>
+        <path id="xray-plain" clip-path="url(#xray-unscanned)" fill="none" stroke="#EEE7DC" stroke-width="2" stroke-linejoin="round"/>
         <g clip-path="url(#xray-reveal)">
           <path id="xray-money" fill="#4A5B82" fill-opacity="0.55"/>
           <path id="xray-gains" fill="url(#ht-gains)"/>

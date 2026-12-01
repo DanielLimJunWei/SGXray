@@ -133,10 +133,11 @@
     const reveal = 0.5 - Math.cos(Math.PI * t) / 2;
     const sx = LEFT + (RIGHT - LEFT + 10) * reveal;
     $("xray-reveal-rect").setAttribute("width", t >= 1 ? W : sx);
+    // The plain line shows only where the beam hasn't been yet, so on Reverse it comes back right behind the beam.
+    $("xray-unscanned-rect").setAttribute("x", reveal > 0 ? sx : 0);
     $("xray-scanline").setAttribute("transform", `translate(${sx} 0)`);
     $("xray-scanline").setAttribute("opacity", reveal > 0 && reveal < 1 ? 1 : 0);
     if (lamp) lamp.classList.toggle("on", p > 0.02 && p < 0.8);
-    $("xray-plain").setAttribute("opacity", 1 - reveal * 0.85);
     const stiOn = hasSti ? Math.min(1, Math.max(0, (p - 0.84) / 0.1)) : 0;       // the market comes in last
     $("xray-sti").setAttribute("opacity", stiOn);
     $("xray-sti-halo").setAttribute("opacity", stiOn * 0.8);
@@ -151,10 +152,17 @@
 
   const scanLabel = scanBtn && scanBtn.querySelector("[data-scan-label]");
   let scanned = false;
+  // Reverse: the names fade (first 12%), the beam sweeps back across most of the time (12% to 88%, about the same
+  // speed as Scan), and only then does the chart settle flat, so nothing returns before the beam has passed.
+  function backAt(k) {
+    if (k < 0.12) return 1 - (k / 0.12) * 0.28;
+    if (k < 0.88) return 0.72 - ((k - 0.12) / 0.76) * 0.6;
+    return 0.12 * (1 - (k - 0.88) / 0.12);
+  }
   function play() {
     const back = scanned;                          // after a scan, the same button reverses it
     cancelAnimationFrame(frame);
-    const start = performance.now(), ms = back ? 3600 : 5200;     // going back is a little quicker
+    const start = performance.now(), ms = back ? 4200 : 5200;     // going back is a little quicker
     scanBtn.disabled = true;
     if (scanLabel) scanLabel.textContent = back ? "Reversing" : "Scanning";
     // If any of the chart is off screen, bring it into view first, so the whole scan can be seen.
@@ -166,7 +174,7 @@
     card.classList.toggle("reverse", back);
     const tick = now => {
       const k = Math.min(1, (now - start) / ms);
-      render(back ? 1 - k : k);                    // backwards: the names fade first, then the beam returns
+      render(back ? backAt(k) : k);
       if (k < 1) frame = requestAnimationFrame(tick);
       else {
         scanned = !back;
@@ -220,8 +228,11 @@
   function hide() { show(last, true); current = null; delete svg.dataset.cursor; }
   hide();
 
+  // Only the plotted area counts: over the names on the right, the axis or the dates, it rests on the latest point
+  // with the hint, just as when the pointer is off the chart.
   svg.addEventListener("pointermove", e => {
     const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+    if (pt.x < LEFT - 6 || pt.x > RIGHT + 6 || pt.y < 0 || pt.y > H) { if (current !== null) hide(); return; }
     show(Math.round((pt.x - LEFT) / ((RIGHT - LEFT) / Math.max(1, last))));
   });
   svg.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") hide(); });

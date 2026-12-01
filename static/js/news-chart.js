@@ -61,6 +61,7 @@
     rest();
     svg.addEventListener("pointermove", e => {
       const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+      if (pt.x < LEFT - 6 || pt.x > RIGHT + 6 || pt.y < TOP || pt.y > BOTTOM) { rest(); return; }   // only the plot counts
       const i = Math.max(0, Math.min(P.length - 1, Math.round((pt.x - LEFT) / ((RIGHT - LEFT) / (P.length - 1)))));
       out.textContent = `${day(P[i][0])}: closed at ${money(P[i][1])}.`;
     });

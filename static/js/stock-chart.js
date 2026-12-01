@@ -149,8 +149,9 @@
       P.forEach((p, i) => { const g = Math.abs(x(p[0]) - vx); if (g < gap) { gap = g; best = i; } });
       return best;
     };
-    svg.addEventListener("pointermove", e => {
+    svg.addEventListener("pointermove", e => {           // only the plotted area counts, not the names or axis
       const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+      if (pt.x < LEFT - 6 || pt.x > RIGHT + 6 || pt.y < TOP || pt.y > H) { if (current !== null) hide(); return; }
       show(nearest(pt.x));
     });
     svg.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") hide(); });

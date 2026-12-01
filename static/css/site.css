@@ -1163,7 +1163,15 @@ details[open]::details-content { block-size: auto; }
    Only transform changes, so the browser moves it without repainting. */
 .chart-card { transform-origin: 50% 100%; }
 .chart-card.scanning { animation: xray-tilt 5.2s cubic-bezier(0.33, 0, 0.2, 1) both; }
-.chart-card.scanning.reverse { animation-duration: 3.6s; }            /* Reverse is a little quicker */
+/* Reverse: tilts back at once and stays tilted until the beam has swept all the way back, then settles. */
+.chart-card.scanning.reverse { animation: xray-tilt-back 4.2s cubic-bezier(0.33, 0, 0.2, 1) both; }
+@keyframes xray-tilt-back {
+  0% { transform: none; }
+  10% { transform: perspective(1600px) rotateX(9deg) translateY(-6px) scale(0.985); }
+  88% { transform: perspective(1600px) rotateX(9deg) translateY(-6px) scale(0.985); }
+  96% { transform: perspective(1600px) rotateX(-1deg) translateY(1px) scale(1.002); }
+  100% { transform: none; }
+}
 @keyframes xray-tilt {
   0% { transform: none; }
   14% { transform: perspective(1600px) rotateX(9deg) translateY(-6px) scale(0.985); }
@@ -1171,7 +1179,7 @@ details[open]::details-content { block-size: auto; }
   88% { transform: perspective(1600px) rotateX(-1deg) translateY(1px) scale(1.002); }
   100% { transform: none; }
 }
-@media (prefers-reduced-motion: reduce) { .chart-card.scanning { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .chart-card.scanning, .chart-card.scanning.reverse { animation: none; } }
 /* The "X-ray in use" lamp: off (hidden) at rest; lit amber with a soft glow while Scan runs. */
 .xray-lamp { position: absolute; top: -10px; right: var(--space-6); z-index: 2;   /* on the frame edge, like a sign over a door */
   margin: 0; display: inline-flex;
