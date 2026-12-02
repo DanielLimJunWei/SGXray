@@ -162,7 +162,7 @@
   function play() {
     const back = scanned;                          // after a scan, the same button reverses it
     cancelAnimationFrame(frame);
-    const start = performance.now(), ms = back ? 4200 : 5200;     // going back is a little quicker
+    const start = performance.now(), ms = back ? 3300 : 4000;     // going back is a little quicker
     scanBtn.disabled = true;
     if (scanLabel) scanLabel.textContent = back ? "Reversing" : "Scanning";
     // If any of the chart is off screen, bring it into view first, so the whole scan can be seen.

@@ -39,6 +39,32 @@
   <section class="panel trade-add" aria-labelledby="add-title">
     <h2 id="add-title">Add a trade</h2>
     <p class="muted">Copy it from your broker's contract note: the date, how many shares, and the price per share.</p>
+    {#- Upload a trade email (forwarding step 2): read once in memory, never kept; it only fills in the form. -#}
+    <details class="lookup email-upload" id="email"{% if email_error %} open{% endif %}>
+      <summary>Upload a trade email instead</summary>
+      <p class="muted">Got a trade confirmation email from your broker? Save it as a file (in Gmail: open it, then ⋮ → Download message) and upload it here. SGXray fills in the form below for you to check, and saves nothing until you do. The email is read once and never kept.</p>
+      <form method="post" action="{{ url_for('trade_email') }}#add-title" enctype="multipart/form-data" class="lookup-form">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <label for="email-file">Email file <span class="optional">.eml, up to 2 MB</span></label>
+        <div class="lookup-row">
+          <input id="email-file" name="email" type="file" accept=".eml,message/rfc822" required>
+          <button class="btn btn-ghost" type="submit">Read it</button>
+        </div>
+        {% if email_error %}<p class="form-error" role="alert">{{ email_error }}</p>{% endif %}
+      </form>
+    </details>
+    {% if email_read %}{% set er = email_read %}
+    <div class="email-read" role="status">
+      <p class="form-ok"><b>Waiting for you to confirm.</b> Read from {{ ("a " ~ er.broker ~ " email") if er.broker else "your email" }}. Nothing is saved yet: check the form below against the email, change anything that's wrong, then press Save trade.</p>
+      <ul class="email-found">
+        {% for name, value, where in er.found %}<li><span>{{ name }}</span><b>{{ value }}</b><span class="muted">from {{ where }}</span></li>{% endfor %}
+      </ul>
+      {% if er.missing %}<p class="form-note">Not in the email, so fill in yourself: {{ er.missing|join(", ") }}.</p>{% endif %}
+      {% for n in er.notes %}<p class="form-note">{{ n }}</p>{% endfor %}
+      {% if email_same %}<p class="form-note">You already have this trade: {{ "bought" if email_same.side == "BUY" else "sold" }} {{ "{:,}".format(email_same.quantity) }} on {{ email_same.trade_date|longdate }} at {{ "$%.3f"|format(email_same.price) }}. If it's the same one, don't save it again.</p>{% endif %}
+      {% if not er.broker %}<p class="muted">The sender isn't one SGXray knows yet (Tiger, moomoo or Webull), so it used its general reader. Check every number.</p>{% endif %}
+    </div>
+    {% endif %}
     {{ problems_box(problems) }}
     {{ trade_form(url_for('trades_page'), values, tickers, "Save trade") }}
 

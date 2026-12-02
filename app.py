@@ -51,6 +51,7 @@ import risk  # noqa: E402
 import sgtime  # noqa: E402
 import stories  # noqa: E402
 import lookup  # noqa: E402
+import tradeemail  # noqa: E402
 import mailer  # noqa: E402
 from performance import compare, per_stock  # noqa: E402
 from portfolio import positions, summary  # noqa: E402
@@ -367,6 +368,39 @@ def create_app(db_path=None):
         db.log_security_event(conn, "trade_added", uid, request.remote_addr)
         return redirect(url_for("trades_page", saved=tid, existing=1, **_market_note(conn, trade)))
 
+    @app.post("/trades/email")
+    @login_required
+    def trade_email():
+        """Upload a trade email: read in memory, never stored, and used only to fill in the trade form. Nothing is
+        saved until you check it and press Save, which goes through the normal /trades checks."""
+        conn, uid = get_db(), g.user["id"]
+        blank = {"side": "BUY", "date": sgtime.today().isoformat()}
+        key = f"email:{uid}"
+        if auth.limited(conn, key, EMAILS_PER_HOUR, 60):
+            return _trades_page(conn, uid, values=blank, email_error="That's a lot of emails in an hour. "
+                                "Try again later, or type the trade in below."), 429
+        auth.count(conn, key)
+        upload = request.files.get("email")
+        if upload is None or not upload.filename:
+            return _trades_page(conn, uid, values=blank, email_error="Choose an email file (.eml) first."), 422
+        if not upload.filename.lower().endswith(".eml"):
+            return _trades_page(conn, uid, values=blank, email_error="That isn't an .eml file. In Gmail, open the "
+                                "email, then ⋮ → Download message, and upload the file it saves."), 422
+        reading = tradeemail.read(upload.read(), db.get_instruments(conn), sgtime.today())
+        db.log_security_event(conn, "trade_email_read", uid, request.remote_addr)
+        if reading.problem or reading.set_aside:
+            return _trades_page(conn, uid, values=blank, email_error=reading.problem or reading.set_aside), 422
+        values = {**blank, **{k: v for k, v in reading.values.items() if v}}
+        return _trades_page(conn, uid, values=values, email_read=reading, email_same=_same_trade(conn, uid, values))
+
+    def _same_trade(conn, uid, v):
+        """A trade you already have with the same stock, day, side, shares and price: likely this email again."""
+        for t in db.get_trades(conn, uid):
+            if (t["ticker"], t["trade_date"], t["side"], str(t["quantity"])) == (v.get("ticker"), v.get("date"),
+                    v.get("side"), v.get("quantity")) and f"{t['price']:g}" == f"{float(v.get('price') or 0):g}":
+                return dict(t)
+        return None
+
     @app.route("/trades/<int:trade_id>/edit", methods=["GET", "POST"])
     @login_required
     def edit_trade(trade_id):
@@ -590,7 +624,8 @@ def create_app(db_path=None):
         return {} if ok else {"prices": "later"}
 
     def _trades_page(conn, uid, values, problems=None, lookup_error=None, lookup_code=None,
-                     plan_problems=None, plan_values=None, existing_problems=None, existing_values=None):
+                     plan_problems=None, plan_values=None, existing_problems=None, existing_values=None,
+                     email_read=None, email_error=None, email_same=None):
         names = {r["ticker"]: r["name"] for r in db.get_instruments(conn)}
         for p in conn.execute("SELECT * FROM plans WHERE user_id = ?", (uid,)).fetchall():
             plans.catch_up(conn, p)                    # any month whose close has arrived since
@@ -626,6 +661,7 @@ def create_app(db_path=None):
                                existing_problems=existing_problems, existing_values=existing_values or {},
                                existing_saved=request.args.get("existing") == "1",
                                note_flash=request.args.get("note", ""), correction=correction,
+                               email_read=email_read, email_error=email_error, email_same=email_same,
                                **_stock_filter(rows, names))
 
     def _correction(conn, uid, ticker, typed, names):
@@ -1178,6 +1214,9 @@ def _load_user_and_check_csrf():
         if not auth.csrf_ok(session.get("csrf"), request.form.get("csrf")):
             abort(400, "This form has expired. Go back, refresh the page and try again.")
     _rate_limit()
+
+
+EMAILS_PER_HOUR = 30        # trade emails read per person per hour: far more than anyone forwards
 
 
 # Saved changes counted against ratelimit.CHANGES_PER_HOUR (logins, sign-ups and lookups have their own limits).

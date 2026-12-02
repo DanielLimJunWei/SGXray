@@ -757,3 +757,23 @@ A portfolio with nothing in it (yours, practice, or the demo before it's loaded)
 - **Keeping it up to date:** `python src/reits.py` lists every REIT, how old its figures are, and which are DUE.
   Checked: CICT's 12-month payouts on the demo, 4.61 + 3.98 + 2.04 = 10.63 cents; the last two are its official
   1H 2026 DPU of 6.02 cents. Tests: `tests/test_reits.py`.
+
+## 2 Dec 2026: upload a trade email (forwarding step 2, s21)
+- Trades → Add a trade → "Upload a trade email instead": pick a saved `.eml` (Gmail: ⋮ → Download message). `src/tradeemail.py`
+  reads it in memory and fills in the normal trade form; nothing is saved until you check it and press Save, which goes
+  through the usual `/trades` checks. The email is never stored; only a `trade_email_read` security event is logged.
+- Until real samples arrive it's a general reader: labelled lines (Quantity, Price, Commission, Trade Date...), an SGX
+  code (D05, D05.SI, SGX:D05, (D05)) or a stock's name, dates day-first as in Singapore. It lists where each value came
+  from and what it couldn't find, flags parts-filled orders, a date taken from when the email was sent, attached PDFs,
+  codes not yet in the list, and a trade you already have. US and Hong Kong trades are set aside.
+- The sender's domain only names the broker (Tiger, moomoo, Webull); it isn't proof the email is genuine. Forwarding
+  (step 4) will check that properly. Limited to 30 emails an hour per person; 2 MB at most.
+- Next (step 3): one reader per broker as samples arrive, tested on made-up copies of their layout.
+
+## 2 Dec 2026: price sources if Marketstack stays silent (research, not yet verified with the providers)
+- Twelve Data's Venture plan (US$149 a month, US$124 paid yearly) is the only one found with documented SGX end-of-day
+  coverage and a plan that names "external display", but two of its own pages conflict, and non-US data may need
+  extra approval: ask in writing before paying.
+- Marketstack: its terms say nothing either way about display, or about SGX coverage. EODHD: SGX coverage doubtful;
+  display by quote from US$399. FMP and Tiingo: display only by sales quote. SGX Data Direct licenses display
+  directly; fees not published (data@sgx.com).

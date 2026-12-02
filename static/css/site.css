@@ -565,6 +565,18 @@ table.data .sub { display: block; font-size: var(--text-xs); }
 .lookup-row input::placeholder { color: var(--color-text-faint); opacity: 0.6; }
 .lookup-row input:focus { outline: none; border-color: var(--color-glow-soft); box-shadow: 0 0 0 3px rgba(156, 196, 255, 0.2); }
 .lookup-row .btn { border-radius: 4px; }
+/* Upload a trade email: sits above the form (its result fills the form in), and the file box isn't in capitals. */
+.email-upload { border-top: 0; padding-top: 0; margin-bottom: var(--space-6); }
+.email-upload input[type="file"] { text-transform: none; font: var(--text-sm)/1.4 var(--font-sans); padding: var(--space-2); }
+.email-upload input[type="file"]::file-selector-button { font: inherit; color: var(--color-text); background: transparent;
+  border: 1px solid rgba(156, 196, 255, 0.42); border-radius: 4px; padding: var(--space-1) var(--space-3); margin-right: var(--space-3); cursor: pointer; }
+.email-read { display: grid; gap: var(--space-3); margin-bottom: var(--space-6); }
+.email-read p { margin: 0; }
+.email-found { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); font-size: var(--text-sm); }
+.email-found li { display: grid; grid-template-columns: 9rem 8rem 1fr; gap: var(--space-3); align-items: baseline; }
+.email-found li > span:first-child { color: var(--color-text-muted); }
+.email-found b { font: 500 var(--text-sm)/1.4 var(--font-mono); }
+@media (max-width: 560px) { .email-found li { grid-template-columns: 1fr 1fr; } .email-found li .muted { grid-column: 1 / -1; } }
 /* An empty table says why, in one full-width row (the page rule: never a blank table). */
 table.data tr.empty-row td { text-align: left; font-family: var(--font-sans); color: var(--color-text-muted); padding: var(--space-6) var(--space-4); }
 
@@ -1162,9 +1174,9 @@ details[open]::details-content { block-size: auto; }
 /* While Scan runs the chart leans back a little, like a film laid on a lightbox, and settles flat at the end.
    Only transform changes, so the browser moves it without repainting. */
 .chart-card { transform-origin: 50% 100%; }
-.chart-card.scanning { animation: xray-tilt 5.2s cubic-bezier(0.33, 0, 0.2, 1) both; }
+.chart-card.scanning { animation: xray-tilt 4s cubic-bezier(0.33, 0, 0.2, 1) both; }
 /* Reverse: tilts back at once and stays tilted until the beam has swept all the way back, then settles. */
-.chart-card.scanning.reverse { animation: xray-tilt-back 4.2s cubic-bezier(0.33, 0, 0.2, 1) both; }
+.chart-card.scanning.reverse { animation: xray-tilt-back 3.3s cubic-bezier(0.33, 0, 0.2, 1) both; }
 @keyframes xray-tilt-back {
   0% { transform: none; }
   10% { transform: perspective(1600px) rotateX(9deg) translateY(-6px) scale(0.985); }
