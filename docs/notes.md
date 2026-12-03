@@ -841,3 +841,9 @@ A portfolio with nothing in it (yours, practice, or the demo before it's loaded)
 - site.css's hand-written colours for cards, boxes you type in, the top bar, menus and hover tints became tokens
   (`--panel-bg`, `--field-bg`, `--bar-bg`, `--menu-bg`, `--tint`...). Button text uses `--color-on-accent` /
   `--color-on-danger` so it stays readable in both. Checked by a contrast scan of every page in light mode.
+- 4 Dec 2026: charts print light in light mode, like an X-ray report on paper (ink-blue line, slate money band, blue
+  and amber dots, black dashed STI line); they draw with `--ch-*` colours in tokens.css, set by site.css rules that
+  outrank the colours written on the SVG elements, so dark mode is unchanged. Only the login lightboxes stay dark.
+  Light mode also got firmer buttons, popups with tinted headers, darker muted text and lines; every page passes a
+  4.5:1 contrast scan. "Light-blue line" became "blue line" in the wording (true in both modes). The home page's 3D
+  scene now fades out under the top bar (a CSS mask), so a turned chart can't poke a stray line above it.

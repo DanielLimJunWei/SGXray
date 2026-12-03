@@ -367,7 +367,7 @@ SPOTS = {
                           "text": "Each bar is the dividends paid to the demo in one year. In a CDP account each payment "
                                   "goes straight to your bank; through a custodian, to the broker first."},
     "scams": {"page": "demo", "target": "xray-title", "line": True, "band": True, "label": "The wobbly line",
-              "text": "The light-blue line is the demo's real value. See how it wobbles, and the shaded fall of {fall}. "
+              "text": "The blue line is the demo's real value. See how it wobbles, and the shaded fall of {fall}. "
                       "Real investments go up and down like this. A \"guaranteed 3% a month\" scheme draws a perfectly "
                       "smooth line that only rises, because it's made up."},
     "fees": {"page": "demo", "target": "key-figures", "label": "Fees inside the profit",

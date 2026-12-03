@@ -101,18 +101,18 @@
   }
   if (spot && spot.hasAttribute("data-spot-line")) svg.classList.add("spot-line");
   // A single point: a line needs two, so it shows as a dot (inside the reveal, so it scans in like the rest).
-  if (DATA.length === 1) $("xray-top").after(el("circle", { cx: x(0), cy: y(total[0]), r: 4, fill: "#9CC4FF" }));
+  if (DATA.length === 1) $("xray-top").after(el("circle", { class: "ch-dot", cx: x(0), cy: y(total[0]), r: 4, fill: "#9CC4FF" }));
 
   // Layer names at the right edge, pushed apart so they never overlap.
   const last = DATA.length - 1, mid = (a, b) => y((a + b) / 2) + 4;
   const LABELS = [
-    { at: 0.82, text: "dividends", color: "#E3A35E", y: y(total[last]) - 6 },
-    hasSti && { at: 0.9, text: "STI ETF ---", color: "#EEE7DC", y: y(sti[last]) + 4 },
-    { at: 0.78, text: "price gains", color: "#9CC4FF", y: mid(money[last], gainsTop[last]) },
-    { at: 0.74, text: "your money", color: "#9AA3B5", y: mid(0, money[last]) },
+    { at: 0.82, text: "dividends", cls: "lbl-divs", y: y(total[last]) - 6 },          // colours: site.css (.lbl-*)
+    hasSti && { at: 0.9, text: "STI ETF ---", cls: "lbl-sti", y: y(sti[last]) + 4 },
+    { at: 0.78, text: "price gains", cls: "lbl-gains", y: mid(money[last], gainsTop[last]) },
+    { at: 0.74, text: "your money", cls: "lbl-money", y: mid(0, money[last]) },
   ].filter(Boolean).sort((a, b) => a.y - b.y);
   LABELS.forEach((l, i) => { if (i && l.y < LABELS[i - 1].y + 16) l.y = LABELS[i - 1].y + 16; });
-  LABELS.forEach(l => { l.node = el("text", { x: RIGHT + 10, y: l.y, fill: l.color, opacity: 0 }, l.text); $("xray-labels").append(l.node); });
+  LABELS.forEach(l => { l.node = el("text", { class: l.cls, x: RIGHT + 10, y: l.y, opacity: 0 }, l.text); $("xray-labels").append(l.node); });
 
   // Keep chart text about 12px on screen however small the chart gets; on phones the steps act as the key.
   function fitText() {

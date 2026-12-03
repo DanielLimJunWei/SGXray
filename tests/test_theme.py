@@ -1,5 +1,5 @@
 """Light or dark (3 Dec 2026): dark is the default; the switch in the top bar picks light, remembered in this browser.
-The charts, lightboxes and home page stay dark (they're the X-ray films)."""
+In light mode the charts print light (4 Dec 2026); the login lightboxes and the home page stay dark."""
 
 import re
 from pathlib import Path
@@ -31,9 +31,10 @@ def test_the_light_palette_covers_every_colour_name_the_dark_one_changes():
     for name in ("--color-night", "--color-text", "--color-surface", "--panel-bg", "--field-bg", "--bar-bg",
                  "--menu-bg", "--color-up", "--color-down", "--color-glow-soft", "--color-lamp"):
         assert name + ":" in light, name
+    for name in ("--ch-line", "--ch-money", "--ch-plain", "--ch-halo", "--ch-divs"):     # charts print light
+        assert name + ":" in light, name
     films = re.search(r':root\[data-theme="light"\] :is\(([^)]*)\)', tokens).group(1)
-    for film in (".chart-card", ".lightbox", ".story-chart"):
-        assert film in films
+    assert ".lightbox" in films and ".chart-card" not in films        # only the login lightbox stays dark
 
 
 def test_the_stylesheet_no_longer_hard_codes_the_colours_light_mode_changes():

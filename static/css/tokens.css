@@ -66,6 +66,17 @@
   --menu-bg: rgba(10, 15, 30, 0.82);         /* popovers and menus */
   --menu-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
   --tint: rgba(156, 196, 255, 0.08);         /* a chosen option, a hovered row */
+  /* Chart colours (4 Dec 2026): the charts draw with these, so light mode can give them a printed-film look. */
+  --ch-line: #9CC4FF;          /* your total, a stock's price */
+  --ch-gains: #3A73FF;         /* price gains dots */
+  --ch-divs: #E3A35E;          /* dividends, the average, the lamp */
+  --ch-money: #4A5B82;         /* your own money band */
+  --ch-money-opacity: 0.55;
+  --ch-plain: #EEE7DC;         /* the unscanned line, the STI ETF's dashes */
+  --ch-halo: #0A0F1E;          /* the outline that keeps a dashed line readable over dots */
+  --ch-muted: #9AA3B5;         /* cursor lines, "your money" label, guides */
+  --ch-sell: #F2C1A0;
+  --ch-beam-edge: #5B86D6; --ch-beam-core: #F6F9FF; --ch-beam-glow: #BFD6FF; --ch-beam-cap: #DCE8FF;
   --color-on-accent: #0A0F1E;                /* text on the golden main button: dark in both modes */
   --color-on-danger: #0A0F1E;                /* text on a red Delete button */
 
@@ -126,35 +137,47 @@
   --color-surface: #FFFFFF;
   --color-surface-raised: #FFFFFF;
   --color-well: #EFEBE4;
-  --color-line: rgba(27, 34, 51, 0.10);
-  --color-line-strong: rgba(27, 34, 51, 0.20);
+  --color-line: rgba(27, 34, 51, 0.14);
+  --color-line-strong: rgba(27, 34, 51, 0.30);
   --color-glow: #2F5FD0;
-  --color-glow-soft: #2F5FD0;          /* links and focus rings: 6.1 : 1 on white */
-  --color-lamp: #9A5E22;               /* amber deep enough for text on white: 5.2 : 1 */
+  --color-glow-soft: #2A56C4;          /* links and focus rings: 6.6 : 1 on white */
+  --color-lamp: #8A5219;               /* amber deep enough for small text on white: 6.3 : 1 */
   --color-lamp-wash: rgba(168, 104, 42, 0.10);
   --color-text: #1B2233;
-  --color-text-muted: #556073;
-  --color-text-faint: #7C8597;
+  --color-text-muted: #4B5567;         /* 7.2 : 1 on the paper */
+  --color-text-faint: #626B7C;         /* 4.9 : 1: captions and axis labels still pass for small text */
   --color-up: #237A50;
   --color-down: #B23F47;
   --color-buy: #237A50;
   --color-sell: #B23F47;
   --color-up-wash: rgba(35, 122, 80, 0.10);
   --color-down-wash: rgba(178, 63, 71, 0.10);
-  --color-caution: #9A5E22;
+  --color-caution: #8A5219;
   /* the light-mode versions of colours site.css used to write out by hand */
   --panel-bg: #FFFFFF;
   --field-bg: #FFFFFF;
   --field-line: rgba(27, 34, 51, 0.22);
-  --bar-bg: rgba(255, 255, 255, 0.86);
+  --bar-bg: rgba(255, 255, 255, 0.96);       /* nearly solid: it passes over the dark charts while you scroll */
   --menu-bg: #FFFFFF;
   --menu-shadow: 0 12px 32px rgba(27, 34, 51, 0.16);
   --tint: rgba(47, 95, 208, 0.07);
   --color-on-danger: #FFFFFF;          /* the deeper red needs white text: 5.4 : 1 */
+  /* Charts in daylight: like a printed X-ray report. Ink-blue line, slate money, blue and amber dots. */
+  --ch-line: #2A56C4;
+  --ch-gains: #3D6BE0;
+  --ch-divs: #C07A2E;
+  --ch-money: #B7C3DA;
+  --ch-money-opacity: 0.85;
+  --ch-plain: #1B2233;
+  --ch-halo: #FFFFFF;
+  --ch-muted: #626B7C;
+  --ch-sell: #B5652D;
+  --ch-beam-edge: #7FA3F0; --ch-beam-core: #2A56C4; --ch-beam-glow: #9DB8F5; --ch-beam-cap: #2A56C4;
 }
 
-/* The films: charts, lightboxes and the X-ray card keep the night palette in light mode too. */
-:root[data-theme="light"] :is(.keep-dark, .chart-card, .lightbox, .story-chart, .lesson-film) {
+/* The login lightboxes keep the night palette in light mode: they're backlit boards, dark however bright the room
+   is. (Charts went light on 4 Dec 2026: they draw with the --ch-* colours.) */
+:root[data-theme="light"] :is(.keep-dark, .lightbox) {
   color-scheme: dark;
   --color-surface: #121C33; --color-surface-raised: #182540; --color-well: #0D1528;
   --color-line: rgba(156, 196, 255, 0.12); --color-line-strong: rgba(156, 196, 255, 0.24);
@@ -163,6 +186,7 @@
   --color-up: #7BC4A0; --color-down: #D98282; --color-buy: #8FD9B4; --color-sell: #EC9A9A; --color-caution: #E3A35E;
   --panel-bg: rgba(18, 28, 51, 0.92); --field-bg: rgba(5, 8, 16, 0.72); --field-line: rgba(156, 196, 255, 0.18);
   --menu-bg: rgba(10, 15, 30, 0.82); --menu-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); --tint: rgba(156, 196, 255, 0.08);
+  --ch-line: #9CC4FF; --ch-divs: #E3A35E; --ch-plain: #EEE7DC; --ch-halo: #0A0F1E; --ch-muted: #9AA3B5;
   color: var(--color-text);
 }
 

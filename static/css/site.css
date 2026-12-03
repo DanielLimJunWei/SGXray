@@ -218,6 +218,10 @@ footer.site p + p { margin-top: var(--space-2); }
 
 /* ---------- Home page ---------- */
 #scene { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; display: block; }
+/* Nothing of the 3D chart shows above or behind the top bar: turned or tilted, a stray line or the scan beam could
+   poke into that strip (4 Dec 2026). The scene fades in below the bar instead. */
+#scene { -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent 5.5rem, #000 9rem);
+  mask-image: linear-gradient(to bottom, transparent 0, transparent 5.5rem, #000 9rem); }
 .hero { position: relative; min-height: 100vh; display: grid; align-content: center; justify-items: center; text-align: center; gap: var(--space-6); padding-block: var(--space-24); }
 .hero::before { content: ""; position: absolute; inset: 15% 0; z-index: -1; pointer-events: none;
   background: radial-gradient(ellipse 50% 45% at 50% 50%, rgba(10, 15, 30, 0.82), rgba(10, 15, 30, 0.45) 60%, transparent 85%); }
@@ -334,11 +338,11 @@ footer.site p + p { margin-top: var(--space-2); }
   font-size: var(--text-sm); color: var(--color-text-muted); }
 .chart-key li { display: inline-flex; align-items: center; gap: var(--space-2); }
 .mk { display: inline-block; flex: none; }
-.mk-buy { width: 0; height: 0; border: 6px solid transparent; border-bottom: 10px solid #9CC4FF; border-top: 0; }
-.mk-sell { width: 0; height: 0; border: 6px solid transparent; border-top: 10px solid #F2C1A0; border-bottom: 0; }
-.mk-div { width: 8px; height: 8px; border-radius: 50%; background: #E3A35E; }
-.mk-avg { width: 18px; border-top: 2px dashed #E3A35E; }
-.mk-line { width: 18px; border-top: 2px solid #9CC4FF; }
+.mk-buy { width: 0; height: 0; border: 6px solid transparent; border-bottom: 10px solid var(--ch-line); border-top: 0; }
+.mk-sell { width: 0; height: 0; border: 6px solid transparent; border-top: 10px solid var(--ch-sell); border-bottom: 0; }
+.mk-div { width: 8px; height: 8px; border-radius: 50%; background: var(--ch-divs); }
+.mk-avg { width: 18px; border-top: 2px dashed var(--ch-divs); }
+.mk-line { width: 18px; border-top: 2px solid var(--ch-line); }
 
 /* ---------- Tap a term ---------- */
 /* Looks like the words around it, with a quiet dotted underline: a hint, not a link to chase. */
@@ -381,9 +385,9 @@ footer.site p + p { margin-top: var(--space-2); }
 .step.on { opacity: 1; }
 .step b { display: block; font-weight: 500; margin-bottom: var(--space-1); }
 .key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: var(--space-2); }
-.key-money { background: var(--chart-money-in); } .key-gains { background: var(--chart-gains); } .key-divs { background: var(--chart-dividends); }
+.key-money { background: var(--ch-money); } .key-gains { background: var(--ch-gains); } .key-divs { background: var(--ch-divs); }
 .gap-below { margin-bottom: var(--space-6); } .gap-above { margin-top: var(--space-3); }
-.key-line { width: 14px; height: 0; border-top: 2px solid #9CC4FF; border-radius: 0; vertical-align: middle; }
+.key-line { width: 14px; height: 0; border-top: 2px solid var(--ch-line); border-radius: 0; vertical-align: middle; }
 .key-dash { width: 14px; height: 0; border-top: 2px dashed var(--color-text); border-radius: 0; vertical-align: middle; }
 .as-table { margin-top: var(--space-6); }
 .as-table summary { cursor: pointer; font: 500 var(--text-xs)/1 var(--font-mono); letter-spacing: 0.04em; color: var(--color-text-muted); padding: var(--space-2) 0; }
@@ -1123,11 +1127,11 @@ details[open]::details-content { block-size: auto; }
 .whatif-chart { display: block; width: 100%; height: auto; }
 .whatif-chart.wi-phone { display: none; }
 @media (max-width: 560px) { .whatif-chart.wi-wide { display: none; } .whatif-chart.wi-phone { display: block; } }
-.wi-money { fill: none; stroke: #E3A35E; stroke-width: 1.75; stroke-dasharray: 5 4; }   /* your own money: amber steps, dashed, like "your average cost" */
-.wi-worth { fill: none; stroke: #9CC4FF; stroke-width: 2; stroke-linejoin: round; filter: drop-shadow(0 0 1px rgba(120, 170, 255, 0.22)); }
-.wi-end { fill: #9CC4FF; }
-.wi-mk-money { width: 18px; border-top: 2px dashed #E3A35E; }
-.wi-mk-worth { width: 18px; border-top: 2px solid #9CC4FF; }
+.wi-money { fill: none; stroke: var(--ch-divs); stroke-width: 1.75; stroke-dasharray: 5 4; }   /* your own money: amber steps, dashed, like "your average cost" */
+.wi-worth { fill: none; stroke: var(--ch-line); stroke-width: 2; stroke-linejoin: round; filter: drop-shadow(0 0 1px rgba(120, 170, 255, 0.22)); }
+.wi-end { fill: var(--ch-line); }
+.wi-mk-money { width: 18px; border-top: 2px dashed var(--ch-divs); }
+.wi-mk-worth { width: 18px; border-top: 2px solid var(--ch-line); }
 .wi-buys { padding: var(--space-4) var(--space-6); }
 .wi-buys summary { cursor: pointer; font-size: var(--text-sm); color: var(--color-glow-soft); width: fit-content; }
 .wi-buys[open] summary { margin-bottom: var(--space-4); }
@@ -1265,3 +1269,54 @@ details[open]::details-content { block-size: auto; }
 :root[data-theme="light"] .theme-switch .sun { display: none; }
 :root[data-theme="light"] .theme-switch .moon { display: block; }
 .theme-changing, .theme-changing * { transition: none !important; }   /* the motion rules: no fades during a theme change */
+
+/* Light mode, made easy to see (4 Dec 2026): buttons and boxes get a firm outline and their own tint, so nothing
+   white sits invisibly on white. */
+:root[data-theme="light"] .icon-btn { color: var(--color-text); background: #FFFFFF; border-color: rgba(27, 34, 51, 0.32); }
+:root[data-theme="light"] .icon-btn:hover { border-color: var(--color-glow-soft); }
+:root[data-theme="light"] .icon-btn.warn { color: var(--color-lamp); background: #FBF2E6; border-color: rgba(138, 82, 25, 0.55); }
+:root[data-theme="light"] .icon-btn.good { color: var(--color-up); background: #ECF6F0; border-color: rgba(35, 122, 80, 0.5); }
+:root[data-theme="light"] :is(.pop, .nav-menu, .jump-menu, .spot-bar) { border-color: rgba(27, 34, 51, 0.30);
+  box-shadow: 0 18px 48px rgba(27, 34, 51, 0.22), 0 2px 6px rgba(27, 34, 51, 0.08); }
+:root[data-theme="light"] .pop-head { background: #F1EDE6; }
+:root[data-theme="light"] .pop.warn .pop-head { background: #FAEFE0; }
+:root[data-theme="light"] .pop.good .pop-head { background: #EAF5EE; }
+:root[data-theme="light"] :is(.link-btn, .check-cue) { text-decoration-color: rgba(42, 86, 196, 0.5); }
+:root[data-theme="light"] .term { text-decoration-color: rgba(27, 34, 51, 0.45); }
+:root[data-theme="light"] .step { opacity: 0.85; }                 /* waiting for Scan, but still readable on paper */
+:root[data-theme="light"] .step.on { opacity: 1; }
+
+/* ---------- Charts draw with the --ch-* colours (4 Dec 2026), so light mode prints them like an X-ray report.
+   A style rule outranks the colour written on an SVG element, so the dark values below are the same as before. ---------- */
+#xray-plain { stroke: var(--ch-plain); }
+#xray-money { fill: var(--ch-money); fill-opacity: var(--ch-money-opacity); }
+#xray-top { stroke: var(--ch-line); }
+#xray-sti { stroke: var(--ch-plain); }
+#xray-sti-halo { stroke: var(--ch-halo); }
+#ht-gains circle { fill: var(--ch-gains); }
+#ht-divs circle, #ht-bars circle { fill: var(--ch-divs); }
+#xray-cursor-line { stroke: var(--ch-muted); }
+#xray-cursor-dot { fill: var(--ch-line); stroke: var(--ch-halo); }
+#xray-trail stop, #xray-bloom stop { stop-color: var(--ch-beam-glow); }
+#xray-tube stop:first-child, #xray-tube stop:last-child { stop-color: var(--ch-beam-edge); }
+#xray-tube stop:nth-child(2) { stop-color: var(--ch-beam-core); }
+#xray-scanline ellipse { fill: var(--ch-beam-cap); }
+.lbl-divs { fill: var(--ch-divs); }
+.lbl-sti { fill: var(--ch-plain); }
+.lbl-gains { fill: var(--ch-line); }
+.lbl-money { fill: var(--ch-muted); }
+.ch-dot { fill: var(--ch-line); }
+.st-action, .st-cursor-line, .cmp-line { stroke: var(--ch-muted); }
+.st-avg { stroke: var(--ch-divs); }
+.st-price { stroke: var(--ch-line); }
+.st-label-price { fill: var(--ch-line); }
+.st-label-avg { fill: var(--ch-divs); }
+.st-buy { stroke: var(--ch-line); fill: var(--ch-line); }
+.st-sell { stroke: var(--ch-sell); fill: var(--ch-sell); }
+.st-buy.st-head, .st-sell.st-head, .st-cursor-dot { stroke: var(--ch-halo); }
+.st-div { fill: var(--ch-divs); }
+.st-cursor-dot { fill: var(--ch-line); }
+.cmp-ring { fill: var(--ch-halo); stroke: var(--ch-plain); }
+:root[data-theme="light"] .developing .sc-line { stroke: var(--color-glow-soft); filter: none; }
+:root[data-theme="light"] .sc-scan { fill: rgba(42, 86, 196, 0.12); }
+:root[data-theme="light"] :is(.film-line, .film-avg, .wi-worth, .sc-line) { filter: none; }    /* glows are for night */

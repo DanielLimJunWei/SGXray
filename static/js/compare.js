@@ -21,10 +21,10 @@ window.SGXrayCompare = function ({ svg, panel, count, xy, indexAt, describe, tit
       g.setAttribute("role", "button");
       g.setAttribute("aria-label", `Point ${LETTERS[n]}: remove it`);
       const line = document.createElementNS(NS, "line");
-      Object.entries({ x1: x, x2: x, y1: y, y2: baseY, stroke: "#9AA3B5", "stroke-dasharray": "2 3" })
+      Object.entries({ class: "cmp-line", x1: x, x2: x, y1: y, y2: baseY, stroke: "#9AA3B5", "stroke-dasharray": "2 3" })
         .forEach(([k, v]) => line.setAttribute(k, v));
       const ring = document.createElementNS(NS, "circle");
-      Object.entries({ cx: x, cy: y, r: 7, fill: "#0A0F1E", stroke: "#EEE7DC", "stroke-width": 2 }).forEach(([k, v]) => ring.setAttribute(k, v));
+      Object.entries({ class: "cmp-ring", cx: x, cy: y, r: 7, fill: "#0A0F1E", stroke: "#EEE7DC", "stroke-width": 2 }).forEach(([k, v]) => ring.setAttribute(k, v));
       const label = document.createElementNS(NS, "text");
       Object.entries({ x, y: y - 13, "text-anchor": "middle", class: "compare-letter" }).forEach(([k, v]) => label.setAttribute(k, v));
       label.textContent = LETTERS[n];

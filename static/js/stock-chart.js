@@ -61,7 +61,7 @@
 
     // Bonus issues and splits: a thin dashed line on the day the price drops for that reason.
     D.actions.forEach(a => {
-      svg.append(el("line", { x1: x(a.date), x2: x(a.date), y1: TOP, y2: H, stroke: "#9AA3B5", "stroke-dasharray": "2 4", "stroke-width": 1 }));
+      svg.append(el("line", { class: "st-action", x1: x(a.date), x2: x(a.date), y1: TOP, y2: H, stroke: "#9AA3B5", "stroke-dasharray": "2 4", "stroke-width": 1 }));
       svg.append(el("text", { class: "chart-note", x: x(a.date) + 4, y: TOP + 10 }, a.factor > 1 ? "bonus issue" : "consolidation"));
     });
 
@@ -72,21 +72,21 @@
       const end = i + 1 < D.avg_steps.length ? D.avg_steps[i + 1].date : P[P.length - 1][0];
       avgPath += `M${x(s.date).toFixed(1)} ${y(s.avg).toFixed(1)} H${x(end).toFixed(1)} `;
     });
-    svg.append(el("path", { d: avgPath, fill: "none", stroke: "#E3A35E", "stroke-width": 1.5, "stroke-dasharray": "6 5", opacity: 0.9 }));
+    svg.append(el("path", { class: "st-avg", d: avgPath, fill: "none", stroke: "#E3A35E", "stroke-width": 1.5, "stroke-dasharray": "6 5", opacity: 0.9 }));
 
     // The price line.
     const line = el("path", { d: P.map((p, i) => `${i ? "L" : "M"}${x(p[0]).toFixed(1)} ${y(p[1]).toFixed(1)}`).join(" "),
-      fill: "none", stroke: "#9CC4FF", "stroke-width": 1.75, "stroke-linejoin": "round" });
+      class: "st-price", fill: "none", stroke: "#9CC4FF", "stroke-width": 1.75, "stroke-linejoin": "round" });   // colours: site.css (.st-*)
     svg.append(line);
     // Only one closing price so far: a line needs two, so the day shows as a dot.
-    if (P.length === 1) svg.append(el("circle", { cx: x(P[0][0]), cy: y(P[0][1]), r: 3.5, fill: "#9CC4FF" }));
+    if (P.length === 1) svg.append(el("circle", { class: "ch-dot", cx: x(P[0][0]), cy: y(P[0][1]), r: 3.5, fill: "#9CC4FF" }));
 
     // Right-edge labels: today's price and your average cost, pushed apart if they'd overlap.
     const last = P[P.length - 1], avgNow = avgs.length ? D.avg_steps[D.avg_steps.length - 1].avg : null;
-    const labels = [{ y: y(last[1]) + 4, text: fmt(last[1]), color: "#9CC4FF" }];
-    if (avgNow) labels.push({ y: y(avgNow) + 4, text: "avg " + fmt(avgNow), color: "#E3A35E" });
+    const labels = [{ y: y(last[1]) + 4, text: fmt(last[1]), cls: "st-label-price" }];
+    if (avgNow) labels.push({ y: y(avgNow) + 4, text: "avg " + fmt(avgNow), cls: "st-label-avg" });
     labels.sort((a, b) => a.y - b.y).forEach((l, i, all) => { if (i && l.y < all[i - 1].y + 16) l.y = all[i - 1].y + 16; });
-    labels.forEach(l => svg.append(el("text", { class: "layer-label", x: RIGHT + 10, y: l.y, fill: l.color }, l.text)));
+    labels.forEach(l => svg.append(el("text", { class: "layer-label " + l.cls, x: RIGHT + 10, y: l.y }, l.text)));
 
     // Markers: buys and sells on the line, dividends along the bottom.
     const marks = el("g", { class: "marks" });
@@ -95,16 +95,16 @@
     D.trades.forEach(t => {
       const cx = x(t.date), cy = y(priceOn(t.date)), up = t.side === "BUY", dir = up ? 1 : -1;
       const tip = cy + dir * 10, base = cy + dir * 22;
-      marks.append(el("line", { x1: cx, x2: cx, y1: cy + dir * 3, y2: tip, stroke: up ? "#9CC4FF" : "#F2C1A0", "stroke-width": 1.25 }));
-      marks.append(el("polygon", { points: [[cx, tip], [cx - 7, base], [cx + 7, base]].map(p => p.join(",")).join(" "),
+      marks.append(el("line", { class: up ? "st-buy" : "st-sell", x1: cx, x2: cx, y1: cy + dir * 3, y2: tip, stroke: up ? "#9CC4FF" : "#F2C1A0", "stroke-width": 1.25 }));
+      marks.append(el("polygon", { class: (up ? "st-buy" : "st-sell") + " st-head", points: [[cx, tip], [cx - 7, base], [cx + 7, base]].map(p => p.join(",")).join(" "),
         fill: up ? "#9CC4FF" : "#F2C1A0", stroke: "#0A0F1E", "stroke-width": 1.5 }));
     });
-    D.dividends.forEach(d => marks.append(el("circle", { cx: x(d.date), cy: H - 6, r: 3.5, fill: "#E3A35E" })));
+    D.dividends.forEach(d => marks.append(el("circle", { class: "st-div", cx: x(d.date), cy: H - 6, r: 3.5, fill: "#E3A35E" })));
     svg.append(marks);
 
     // Cursor for reading any day.
     const cursor = el("g", { opacity: 0, "pointer-events": "none" });
-    const cl = el("line", { y1: TOP, y2: H, stroke: "#9AA3B5", "stroke-width": 1 }), cd = el("circle", { r: 4, fill: "#9CC4FF", stroke: "#0A0F1E", "stroke-width": 2 });
+    const cl = el("line", { class: "st-cursor-line", y1: TOP, y2: H, stroke: "#9AA3B5", "stroke-width": 1 }), cd = el("circle", { class: "st-cursor-dot", r: 4, fill: "#9CC4FF", stroke: "#0A0F1E", "stroke-width": 2 });
     cursor.append(cl, cd); svg.append(cursor);
 
     // Keep chart text about 12px on screen however small the chart is.

@@ -230,7 +230,7 @@ def explain_value_chart(conn, user_id, history=None):
     total, sti_total = r.value + r.dividends, r.sti_value + r.sti_dividends
 
     out = [
-        f"The solid light-blue line along the top is your TOTAL: everything your investing has given you so far, "
+        f"The solid blue line along the top is your TOTAL: everything your investing has given you so far, "
         f"what your shares are worth plus the dividends paid to you. On {_day(day)} that was {money(total)}. "
         f"An ordinary chart shows only this line. SGXray X-rays the space under it into three layers, so you can "
         f"see where that total came from.",
@@ -240,7 +240,7 @@ def explain_value_chart(conn, user_id, history=None):
         f"(or taken away, if prices fell).",
         f"Dividends (amber dots): {money(r.dividends)} paid to you in cash so far.",
         f"The dashed line is the market: the same money, put into the STI ETF on the same days, would be "
-        f"{money(sti_total)} now, dividends included. Where your light-blue total line is above the dashed line, "
+        f"{money(sti_total)} now, dividends included. Where your blue total line is above the dashed line, "
         f"your picks were doing better than the market; below it, worse.",
         "Point at (or tap) any month to see its numbers, or open \"Show as a table\" for every month.",
     ]
@@ -253,7 +253,7 @@ def explain_value_chart(conn, user_id, history=None):
         watch.append(f"Prices are below what you paid: the price-gains layer is {up_down(gains)}. That's a loss "
                      f"on paper, and it only becomes real if you sell at these prices.")
     if total < sti_total:
-        watch.append(f"Your light-blue total line is below the dashed STI ETF line: {money(sti_total - total)} behind the "
+        watch.append(f"Your blue total line is below the dashed STI ETF line: {money(sti_total - total)} behind the "
                      f"market. If that lasts for years, buying the STI ETF would have been simpler.")
     if (day - h.index[0]).days < 365:
         watch.append("Less than a year of history. A short stretch of chart mostly shows luck, not skill.")
