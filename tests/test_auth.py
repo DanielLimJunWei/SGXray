@@ -175,7 +175,8 @@ def test_portfolio_needs_login_and_shows_only_your_own(app, db_path):
     assert holding in ann.get("/portfolio").get_data(as_text=True)
     bob_page = bob.get("/portfolio").get_data(as_text=True)
     assert holding not in bob_page and "No trades yet" in bob_page
-    assert bob.get(f"/portfolio?user={ann_id}").get_data(as_text=True) == bob_page   # no way to ask for Ann's
+    same = lambda page: re.sub(r'nonce="[^"]+"', "", page)                 # the script nonce is new on every page
+    assert same(bob.get(f"/portfolio?user={ann_id}").get_data(as_text=True)) == same(bob_page)   # no way to ask for Ann's
 
 
 def test_sql_injection_in_the_login_form_does_nothing(app):

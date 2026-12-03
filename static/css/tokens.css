@@ -58,6 +58,17 @@
   --color-down-wash: rgba(236, 154, 154, 0.16);   /* a faint rose behind a chosen "Sold" */
   --color-caution: #E3A35E;          /* Watch out: same warm amber, never alarm red */
 
+  /* ---- Colour: things that change in light mode (they used to be written out in site.css) ---- */
+  --panel-bg: rgba(18, 28, 51, 0.92);        /* cards: a touch see-through, over the faint room light */
+  --field-bg: rgba(5, 8, 16, 0.72);          /* boxes you type in */
+  --field-line: rgba(156, 196, 255, 0.18);
+  --bar-bg: rgba(10, 15, 30, 0.72);          /* the top bar */
+  --menu-bg: rgba(10, 15, 30, 0.82);         /* popovers and menus */
+  --menu-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --tint: rgba(156, 196, 255, 0.08);         /* a chosen option, a hovered row */
+  --color-on-accent: #0A0F1E;                /* text on the golden main button: dark in both modes */
+  --color-on-danger: #0A0F1E;                /* text on a red Delete button */
+
   /* ---- Colour: chart layers ---- */
   --chart-money-in: #4A5B82;         /* your own money: solid, quiet */
   --chart-gains: #3A73FF;            /* price gains: the glow */
@@ -103,6 +114,56 @@
   --duration-press: 150ms;      /* a button pressing in */
   --duration-base: 450ms;
   --duration-slow: 800ms;
+}
+
+/* ---- Light mode (3 Dec 2026): chosen with the switch in the top bar, remembered in this browser. Dark stays the
+   default. Daylight in the same office: warm paper, white cards, navy ink, and the blue and amber deepened so they
+   still read on white. Charts, the login lightboxes and the home page stay dark: they're the X-ray films, and a film
+   is dark however bright the room is (see .keep-dark below). ---- */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-night: #F6F3EE;
+  --color-surface: #FFFFFF;
+  --color-surface-raised: #FFFFFF;
+  --color-well: #EFEBE4;
+  --color-line: rgba(27, 34, 51, 0.10);
+  --color-line-strong: rgba(27, 34, 51, 0.20);
+  --color-glow: #2F5FD0;
+  --color-glow-soft: #2F5FD0;          /* links and focus rings: 6.1 : 1 on white */
+  --color-lamp: #9A5E22;               /* amber deep enough for text on white: 5.2 : 1 */
+  --color-lamp-wash: rgba(168, 104, 42, 0.10);
+  --color-text: #1B2233;
+  --color-text-muted: #556073;
+  --color-text-faint: #7C8597;
+  --color-up: #237A50;
+  --color-down: #B23F47;
+  --color-buy: #237A50;
+  --color-sell: #B23F47;
+  --color-up-wash: rgba(35, 122, 80, 0.10);
+  --color-down-wash: rgba(178, 63, 71, 0.10);
+  --color-caution: #9A5E22;
+  /* the light-mode versions of colours site.css used to write out by hand */
+  --panel-bg: #FFFFFF;
+  --field-bg: #FFFFFF;
+  --field-line: rgba(27, 34, 51, 0.22);
+  --bar-bg: rgba(255, 255, 255, 0.86);
+  --menu-bg: #FFFFFF;
+  --menu-shadow: 0 12px 32px rgba(27, 34, 51, 0.16);
+  --tint: rgba(47, 95, 208, 0.07);
+  --color-on-danger: #FFFFFF;          /* the deeper red needs white text: 5.4 : 1 */
+}
+
+/* The films: charts, lightboxes and the X-ray card keep the night palette in light mode too. */
+:root[data-theme="light"] :is(.keep-dark, .chart-card, .lightbox, .story-chart, .lesson-film) {
+  color-scheme: dark;
+  --color-surface: #121C33; --color-surface-raised: #182540; --color-well: #0D1528;
+  --color-line: rgba(156, 196, 255, 0.12); --color-line-strong: rgba(156, 196, 255, 0.24);
+  --color-glow: #3A73FF; --color-glow-soft: #9CC4FF; --color-lamp: #E3A35E; --color-lamp-wash: rgba(227, 163, 94, 0.13);
+  --color-text: #EEE7DC; --color-text-muted: #9AA3B5; --color-text-faint: #6B7590;
+  --color-up: #7BC4A0; --color-down: #D98282; --color-buy: #8FD9B4; --color-sell: #EC9A9A; --color-caution: #E3A35E;
+  --panel-bg: rgba(18, 28, 51, 0.92); --field-bg: rgba(5, 8, 16, 0.72); --field-line: rgba(156, 196, 255, 0.18);
+  --menu-bg: rgba(10, 15, 30, 0.82); --menu-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); --tint: rgba(156, 196, 255, 0.08);
+  color: var(--color-text);
 }
 
 @media (prefers-reduced-motion: reduce) {

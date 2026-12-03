@@ -50,7 +50,7 @@ nav.site { position: fixed; top: var(--space-4); left: 50%; transform: translate
   width: min(var(--page-width), calc(100% - 2 * var(--space-4)));
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-4);
   padding: var(--space-3) var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-lg);
-  background: rgba(10, 15, 30, 0.72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  background: var(--bar-bg); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 .brand { display: flex; align-items: center; gap: var(--space-3); font: 600 var(--text-lg)/1 var(--font-display); letter-spacing: -0.01em; color: var(--color-text); text-decoration: none; }
 .brand-mark { width: 40px; height: 40px; margin: -8px -4px -8px -6px; }   /* the mark has air round it: pull it in so the bar stays the same height */
 nav.site ul { display: flex; gap: var(--space-6); list-style: none; margin: 0; padding: 0; }
@@ -93,11 +93,11 @@ nav.site ul a:hover, nav.site ul a[aria-current="page"] { color: var(--color-tex
 .nav-menu { inset: auto; top: 4.75rem; right: var(--space-4); margin: 0; width: min(17rem, calc(100% - 2 * var(--space-4)));
   padding: var(--space-2); display: none; flex-direction: column; color: var(--color-text);
   background: var(--color-surface-raised); border: 1px solid var(--color-line-strong); border-radius: var(--radius-lg);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); }
+  box-shadow: var(--menu-shadow); }
 .nav-menu:popover-open { display: flex; }
 .nav-menu a { display: flex; align-items: center; min-height: 44px; padding: 0 var(--space-3); border-radius: var(--radius-sm);
   font: 500 var(--text-base)/1.2 var(--font-sans); color: var(--color-text-muted); text-decoration: none; }
-.nav-menu a:hover, .nav-menu a:focus-visible { color: var(--color-text); background: rgba(156, 196, 255, 0.06); }
+.nav-menu a:hover, .nav-menu a:focus-visible { color: var(--color-text); background: var(--tint); }
 .nav-menu a[aria-current="page"] { color: var(--color-text); }
 .nav-menu a[aria-current="page"]::before { content: ""; width: 3px; height: 1.1em; margin-right: var(--space-3); border-radius: 2px;
   background: var(--color-glow-soft); }
@@ -134,7 +134,7 @@ nav.site ul a:hover, nav.site ul a[aria-current="page"] { color: var(--color-tex
 .lightbox.dim::before { opacity: 0.28; }                         /* typing a password: the light goes down */
 .lightbox.lit::before { filter: brightness(1.7); }                /* logging in: it's your film now */
 .film { position: relative; border-radius: 4px; background: linear-gradient(rgba(7, 11, 22, 0.42), rgba(7, 11, 22, 0.80) 34%, rgba(7, 11, 22, 0.86)); border: 1px solid rgba(156, 196, 255, 0.16); }
-.clip { position: absolute; top: -9px; width: 44px; height: 14px; border-radius: 2px; background: #26324d; border: 1px solid rgba(156, 196, 255, 0.18); }
+.clip { position: absolute; top: -9px; width: 44px; height: 14px; border-radius: 2px; background: #26324d; border: 1px solid var(--field-line); }
 .clip-left { left: 22%; } .clip-right { right: 22%; }
 .film-edge { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4) 0;
   font: 500 10px/1 var(--font-mono); letter-spacing: 0.14em; color: rgba(156, 196, 255, 0.55); }   /* printed like a real film edge */
@@ -162,11 +162,11 @@ nav.site ul a:hover, nav.site ul a[aria-current="page"] { color: var(--color-tex
 .account-row:last-child { border-bottom: 1px solid var(--color-line); }
 .account-row dt { color: var(--color-text-muted); font-size: var(--text-sm); }
 .account-row dd { margin: 0; overflow-wrap: anywhere; }
-.film .auth-form input { border-radius: 4px; background: rgba(5, 8, 16, 0.72); border-color: rgba(156, 196, 255, 0.18); }
+.film .auth-form input { border-radius: 4px; background: var(--field-bg); border-color: var(--field-line); }
 .film .auth-form .btn { border-radius: 4px; }
 /* The buttons on a board (log in, forgot your password, account...) are clear with an outline you can see at a glance. */
 .film .btn-ghost { border-color: rgba(156, 196, 255, 0.42); }
-.film .btn-ghost:hover { border-color: rgba(156, 196, 255, 0.7); background: rgba(156, 196, 255, 0.06); }
+.film .btn-ghost:hover { border-color: rgba(156, 196, 255, 0.7); background: var(--tint); }
 @media (max-width: 560px) {
   .lightbox { padding: 6px; border-radius: 10px; } .lightbox::before { inset: 6px; }
   .film-body { padding: var(--space-5) var(--space-4); }
@@ -200,7 +200,7 @@ nav.site ul a:hover, nav.site ul a[aria-current="page"] { color: var(--color-tex
     scale var(--duration-press) ease-out; }
 /* Pressed: the button gives a little under your finger (it never shrinks further than 97%). */
 .btn:active, .icon-btn:active { scale: 0.97; }
-.btn-primary { color: var(--color-night); background: var(--accent-light); border: 0; font-weight: 600;
+.btn-primary { color: var(--color-on-accent); background: var(--accent-light); border: 0; font-weight: 600;
   box-shadow: var(--accent-glow); }
 .btn-primary:hover { background: var(--accent-light-hover); }
 .btn-ghost { color: var(--color-text); background: transparent; border: 1px solid var(--color-line-strong); }
@@ -210,7 +210,7 @@ nav.site ul a:hover, nav.site ul a[aria-current="page"] { color: var(--color-tex
 .btn-ghost:hover { border-color: var(--color-glow-soft); }
 
 /* ---------- Panels (text always sits on solid surfaces) ---------- */
-.panel { background: rgba(18, 28, 51, 0.92); border: 1px solid var(--color-line); border-radius: var(--radius-lg); padding: var(--space-8); }
+.panel { background: var(--panel-bg); border: 1px solid var(--color-line); border-radius: var(--radius-lg); padding: var(--space-8); }
 
 footer.site { position: relative; z-index: 2; padding: var(--space-8) 0; border-top: 1px solid var(--color-line);
   font-size: var(--text-sm); color: var(--color-text-muted); background: var(--color-night); }
@@ -412,7 +412,7 @@ code { font: 0.92em/1.5 var(--font-mono); color: var(--color-glow-soft); }
   display: none; flex-direction: column; overflow: hidden;
   color: var(--color-text); background: var(--color-surface-raised); border: 1px solid var(--color-line-strong);
   border-radius: var(--radius-lg); font-size: var(--text-sm); line-height: 1.65;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); }
+  box-shadow: var(--menu-shadow); }
 .pop:popover-open { display: flex; }
 /* Opening: from 97% and see-through to full size, never from nothing (200 ms).
    Closing: starts fading the moment you close it, and quicker (120 ms). Before 26 Nov 2026 there was no closed
@@ -497,16 +497,16 @@ table.data .sub { display: block; font-size: var(--text-xs); }
 .trade-form .optional { color: var(--color-text-faint); font-size: var(--text-xs); }
 .trade-form input[type="text"], .trade-form input[type="date"], .trade-form input[type="month"], .trade-form input[type="email"], .trade-form textarea, .trade-form select {
   width: 100%; font: var(--text-base)/1.4 var(--font-sans); color: var(--color-text); color-scheme: dark;
-  background: rgba(5, 8, 16, 0.72); border: 1px solid rgba(156, 196, 255, 0.18); border-radius: 4px; padding: var(--space-3); }
+  background: var(--field-bg); border: 1px solid var(--field-line); border-radius: 4px; padding: var(--space-3); }
 .trade-form input[inputmode] { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .trade-form input:focus, .trade-form select:focus { outline: none; border-color: var(--color-glow-soft); box-shadow: 0 0 0 3px rgba(156, 196, 255, 0.2); }
-.side-toggle { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid rgba(156, 196, 255, 0.18); border-radius: 4px; overflow: hidden; }
+.side-toggle { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--field-line); border-radius: 4px; overflow: hidden; }
 .side-toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .side-toggle label { text-align: center; padding: var(--space-3) 0; font: 500 var(--text-base)/1.4 var(--font-sans);
-  color: var(--color-text-muted); background: rgba(5, 8, 16, 0.72); cursor: pointer; }
-.side-toggle label + input + label { border-left: 1px solid rgba(156, 196, 255, 0.18); }
+  color: var(--color-text-muted); background: var(--field-bg); cursor: pointer; }
+.side-toggle label + input + label { border-left: 1px solid var(--field-line); }
 /* The chosen side lights up in its own calm colour, matching the trades list: Bought green, Sold rose. */
-.side-toggle input:checked + label { color: var(--color-text); background: rgba(156, 196, 255, 0.14); }
+.side-toggle input:checked + label { color: var(--color-text); background: var(--tint); }
 .side-toggle #tf-buy:checked + label { color: var(--color-buy); background: var(--color-up-wash); }
 .side-toggle #tf-sell:checked + label { color: var(--color-sell); background: var(--color-down-wash); }
 .side-toggle #tf-buy:not(:checked) + label:hover { color: var(--color-buy); }
@@ -518,7 +518,7 @@ table.data .sub { display: block; font-size: var(--text-xs); }
 .trade-delete .trade-actions .btn { flex: 0 0 auto; }
 .quiet-link { font: 500 var(--text-sm)/1 var(--font-sans); color: var(--color-text-muted); }
 .quiet-link:hover { color: var(--color-text); }
-.btn-danger { color: var(--color-night); background: var(--color-down); border: 0; }
+.btn-danger { color: var(--color-on-danger); background: var(--color-down); border: 0; }
 .btn-danger:hover { background: #E59A9A; }
 .form-note { color: var(--color-lamp); background: rgba(227, 163, 94, 0.08); border: 1px solid rgba(227, 163, 94, 0.3);
   border-radius: var(--radius-md); padding: var(--space-3); font-size: var(--text-sm); margin-bottom: var(--space-4); }
@@ -533,7 +533,7 @@ table.data .sub { display: block; font-size: var(--text-xs); }
    easy on the eyes. The words still say Bought / Sold, so colour is never the only clue. */
 .trades-table .side-buy { color: var(--color-buy); }
 .trades-table .side-sell { color: var(--color-sell); }
-.trades-table tr.just-saved td { background: rgba(156, 196, 255, 0.06); }
+.trades-table tr.just-saved td { background: var(--tint); }
 .row-actions { white-space: nowrap; font-family: var(--font-sans); }
 .row-actions a + a { margin-left: var(--space-4); }
 .row-actions a[href$="/delete"] { color: var(--color-text-muted); }
@@ -561,7 +561,7 @@ table.data .sub { display: block; font-size: var(--text-xs); }
 .lookup-form .optional { color: var(--color-text-faint); font-size: var(--text-xs); }
 .lookup-row { display: flex; gap: var(--space-3); }
 .lookup-row input { flex: 1; min-width: 0; font: var(--text-base)/1.4 var(--font-mono); text-transform: uppercase; color: var(--color-text);
-  background: rgba(5, 8, 16, 0.72); border: 1px solid rgba(156, 196, 255, 0.18); border-radius: 4px; padding: var(--space-3); }
+  background: var(--field-bg); border: 1px solid var(--field-line); border-radius: 4px; padding: var(--space-3); }
 .lookup-row input::placeholder { color: var(--color-text-faint); opacity: 0.6; }
 .lookup-row input:focus { outline: none; border-color: var(--color-glow-soft); box-shadow: 0 0 0 3px rgba(156, 196, 255, 0.2); }
 .lookup-row .btn { border-radius: 4px; }
@@ -660,7 +660,7 @@ a.lesson-link:hover { color: var(--color-glow-soft); }
   border: 1px solid var(--color-line-strong); border-radius: var(--radius-sm); cursor: pointer; font-size: var(--text-sm);
   color: var(--color-text-muted); }
 .ready-option:hover { border-color: var(--color-glow-soft); }
-.ready-option:has(input:checked) { color: var(--color-text); border-color: var(--color-glow-soft); background: rgba(156, 196, 255, 0.08); }
+.ready-option:has(input:checked) { color: var(--color-text); border-color: var(--color-glow-soft); background: var(--tint); }
 .ready-option input, .ready-extra input { accent-color: var(--color-glow-soft); }
 .ready-extra { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); font-size: var(--text-sm);
   color: var(--color-text-muted); cursor: pointer; }
@@ -689,7 +689,7 @@ a.lesson-link:hover { color: var(--color-glow-soft); }
    The demo box is lit faintly from behind, like a film on the login lightbox (about 5%), and its small
    chart uses the same 1px line and 22% glow as the login film. Nothing moves. */
 .lesson-demo { background:
-  radial-gradient(120% 90% at 50% 0%, rgba(156, 196, 255, 0.05), transparent 70%), rgba(18, 28, 51, 0.92); }
+  radial-gradient(120% 90% at 50% 0%, rgba(156, 196, 255, 0.05), transparent 70%), var(--panel-bg); }
 .lesson-film { display: block; width: 100%; height: 4.5rem; margin: var(--space-1) 0 var(--space-2); overflow: visible; }
 .lesson-film.lesson-split { height: 0.875rem; margin-bottom: var(--space-1); }
 .lesson-film polyline { fill: none; stroke-width: 1; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
@@ -783,7 +783,7 @@ a.lesson-link:hover { color: var(--color-glow-soft); }
 .view-switch button { padding: var(--space-2) var(--space-4); min-height: 36px; border: 0; background: transparent; cursor: pointer;
   font: 500 var(--text-sm)/1 var(--font-sans); color: var(--color-text-muted); }
 .view-switch button + button { border-left: 1px solid var(--color-line-strong); }
-.view-switch button[aria-pressed="true"] { color: var(--color-text); background: rgba(156, 196, 255, 0.08); }
+.view-switch button[aria-pressed="true"] { color: var(--color-text); background: var(--tint); }
 .view-simple [data-detail] { display: none !important; }
 
 /* ---------- News (w312) ---------- */
@@ -891,18 +891,18 @@ a.chip:hover { border-color: var(--color-glow-soft); }
 /* ---------- Jump to a section ---------- */
 .jump-btn { position: fixed; right: var(--space-4); bottom: var(--space-4); z-index: 9; min-height: 40px; padding: 0 var(--space-4);
   font: 500 var(--text-sm)/1 var(--font-sans); color: var(--color-text); cursor: pointer;
-  background: rgba(10, 15, 30, 0.82); border: 1px solid var(--color-line-strong); border-radius: var(--radius-md);
+  background: var(--menu-bg); border: 1px solid var(--color-line-strong); border-radius: var(--radius-md);
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .jump-btn:hover { border-color: var(--color-glow-soft); }
 .jump-menu { inset: auto; right: var(--space-4); bottom: calc(var(--space-4) + 48px); margin: 0; padding: var(--space-2);
   width: min(16rem, calc(100% - 2 * var(--space-4))); display: none; flex-direction: column; color: var(--color-text);
   background: var(--color-surface-raised); border: 1px solid var(--color-line-strong); border-radius: var(--radius-lg);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); }
+  box-shadow: var(--menu-shadow); }
 .jump-menu:popover-open { display: flex; }
 .jump-menu a { display: flex; align-items: center; min-height: 40px; padding: 0 var(--space-3); border-radius: var(--radius-sm);
   font: 500 var(--text-sm)/1.2 var(--font-sans); color: var(--color-text-muted); text-decoration: none; }
 .jump-menu a[hidden] { display: none; }
-.jump-menu a:hover, .jump-menu a:focus-visible { color: var(--color-text); background: rgba(156, 196, 255, 0.06); }
+.jump-menu a:hover, .jump-menu a:focus-visible { color: var(--color-text); background: var(--tint); }
 .jump-menu .jump-top { margin-top: var(--space-1); border-top: 1px solid var(--color-line); border-radius: 0; }
 
 .view-note { margin: 0; max-width: 46rem; font-size: var(--text-sm); color: var(--color-text-muted); }
@@ -1001,7 +1001,7 @@ a.chip:hover { border-color: var(--color-glow-soft); }
 .spot-bar { position: fixed; z-index: 20; left: 50%; bottom: var(--space-4); transform: translateX(-50%);
   width: min(40rem, calc(100% - 2 * var(--space-4))); padding: var(--space-4) var(--space-5); display: grid; gap: var(--space-2);
   border-radius: var(--radius-lg); background: var(--color-surface-raised); border: 1px solid var(--color-line-strong);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); }
+  box-shadow: var(--menu-shadow); }
 .spot-bar[hidden] { display: none; }
 .spot-from { margin: 0; font: 500 var(--text-xs)/1.4 var(--font-mono); color: var(--color-lamp); }
 .spot-text { margin: 0; font-size: var(--text-sm); color: var(--color-text); }
@@ -1135,12 +1135,12 @@ details[open]::details-content { block-size: auto; }
 
 /* ---------- Goals (s16) ---------- */
 .goal-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }
-.goal { background: rgba(18, 28, 51, 0.92); border: 1px solid var(--color-line); border-radius: var(--radius-lg); padding: var(--space-6);
+.goal { background: var(--panel-bg); border: 1px solid var(--color-line); border-radius: var(--radius-lg); padding: var(--space-6);
   display: grid; gap: var(--space-3); align-content: start; }
 .goal-what { margin: 0; font: 500 var(--text-lg)/1.3 var(--font-display); }
 .goal-bar { display: block; width: 100%; height: 8px; }
-.goal-track { fill: rgba(156, 196, 255, 0.12); }
-.goal-fill { fill: #9CC4FF; }
+.goal-track { fill: var(--color-line-strong); }
+.goal-fill { fill: var(--color-glow-soft); }
 .goal-fill.reached { fill: var(--color-up); }
 .goal-now, .goal-gap { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); }
 .goal-now b { font: 500 var(--text-base)/1.2 var(--font-mono); color: var(--color-text); }
@@ -1155,8 +1155,8 @@ details[open]::details-content { block-size: auto; }
 
 /* ---------- Monthly check-in (s11) ---------- */
 .checkin-pick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: 0 0 var(--space-8); font-size: var(--text-sm); color: var(--color-text-muted); }
-.checkin-pick select { font: var(--text-sm)/1.4 var(--font-sans); color: var(--color-text); color-scheme: dark; background: rgba(5, 8, 16, 0.72);
-  border: 1px solid rgba(156, 196, 255, 0.18); border-radius: 4px; padding: var(--space-2) var(--space-3); }
+.checkin-pick select { font: var(--text-sm)/1.4 var(--font-sans); color: var(--color-text); background: var(--field-bg);
+  border: 1px solid var(--field-line); border-radius: 4px; padding: var(--space-2) var(--space-3); }
 .checkin-more { margin-top: var(--space-12); }
 .checkin-more h2 { margin-bottom: var(--space-4); }
 .checkin-list { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-3); color: var(--color-text-muted); }
@@ -1215,15 +1215,15 @@ details[open]::details-content { block-size: auto; }
 .reit-value .muted { font-size: var(--text-sm); }
 .reit-note { font-size: var(--text-sm); color: var(--color-text-muted); }
 /* A note the REIT itself gives about an unusual figure: amber edge, like other watch-outs. */
-.reit-flag { margin: 0; padding-left: var(--space-3); border-left: 2px solid #E3A35E; font-size: var(--text-sm); color: var(--color-text-muted); }
+.reit-flag { margin: 0; padding-left: var(--space-3); border-left: 2px solid var(--color-lamp); font-size: var(--text-sm); color: var(--color-text-muted); }
 .reit-missing { font-size: var(--text-sm); color: var(--color-text-muted); }
 .reit-source { font-size: var(--text-xs); color: var(--color-text-faint); border-top: 1px solid var(--color-line); padding-top: var(--space-3); }
 .reit-bar { display: block; width: 100%; height: 8px; margin-top: var(--space-1); }
-.reit-track { fill: rgba(156, 196, 255, 0.10); }
-.reit-near { fill: rgba(227, 163, 94, 0.18); }
-.reit-fill { fill: #9CC4FF; }
-.reit-fill.near { fill: #E3A35E; }
-.reit-limit { stroke: #E3A35E; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.reit-track { fill: var(--color-line); }
+.reit-near { fill: var(--color-lamp-wash); }
+.reit-fill { fill: var(--color-glow-soft); }
+.reit-fill.near { fill: var(--color-lamp); }
+.reit-limit { stroke: var(--color-lamp); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 
 /* ---------- Confirm your email (w420): a quiet reminder under the top bar until the email is confirmed ---------- */
 .confirm-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-6);
@@ -1235,8 +1235,8 @@ details[open]::details-content { block-size: auto; }
 .confirm-bar + .page, .confirm-bar + .page.lightbox-page { padding-top: var(--space-8); }   /* the bar took the top space */
 
 /* Add trades from a statement (w415): the trades found, each with a tick box. */
-.email-upload textarea { width: 100%; font: var(--text-sm)/1.5 var(--font-mono); color: var(--color-text); background: rgba(5, 8, 16, 0.72);
-  border: 1px solid rgba(156, 196, 255, 0.18); border-radius: 4px; padding: var(--space-2) var(--space-3); resize: vertical; }
+.email-upload textarea { width: 100%; font: var(--text-sm)/1.5 var(--font-mono); color: var(--color-text); background: var(--field-bg);
+  border: 1px solid var(--field-line); border-radius: 4px; padding: var(--space-2) var(--space-3); resize: vertical; }
 .statement-found { display: grid; gap: var(--space-3); margin-top: var(--space-5); }
 .statement-list, .statement-aside { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); font-size: var(--text-sm); }
 .statement-list label { display: flex; gap: var(--space-3); align-items: baseline; }
@@ -1250,3 +1250,18 @@ details[open]::details-content { block-size: auto; }
   font-size: var(--text-sm); color: var(--color-text-muted); }
 .statement-due p { margin: 0; }
 .statement-due form { margin: 0; }
+
+/* ---------- Light mode (the switch in the top bar; dark stays the default) ---------- */
+/* The room's faint coloured light and film grain belong to the night: in daylight they're off. */
+:root[data-theme="light"] :is(.ambient, .lamp, .grain) { display: none; }
+:root[data-theme="light"] .panel { box-shadow: 0 1px 2px rgba(27, 34, 51, 0.05); }
+.theme-switch { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 50%;
+  color: var(--color-text-muted); background: transparent; border: 1px solid var(--color-line-strong); }
+.theme-switch:hover { color: var(--color-text); border-color: var(--color-glow-soft); }
+.nav-actions { margin-left: auto; }                     /* the links stay on the right, with the switch after them */
+@media (max-width: 720px) { .theme-switch { margin-left: auto; } }
+.theme-switch svg { width: 18px; height: 18px; }
+.theme-switch .moon { display: none; }
+:root[data-theme="light"] .theme-switch .sun { display: none; }
+:root[data-theme="light"] .theme-switch .moon { display: block; }
+.theme-changing, .theme-changing * { transition: none !important; }   /* the motion rules: no fades during a theme change */

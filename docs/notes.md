@@ -829,3 +829,15 @@ A portfolio with nothing in it (yours, practice, or the demo before it's loaded)
   portfolio and check-in: "Your moomoo statement for November should be out by now. Upload it ...", with "Not this
   month" (kept in `users.statement_reminder_off` as 'YYYY-MM'). It goes away once a statement is read that month.
   Never on the demo or practice. `statements.reminder`, `tests/test_statements.py`.
+
+## 3 Dec 2026: light mode (s19)
+- Dark stays the default. The sun / moon switch in the top bar picks light, remembered in this browser only
+  (localStorage `sgxray-theme`); a tiny nonce'd script in base.html applies it before the page draws, so there's no
+  flash. `static/js/theme.js` runs the switch; no colour fades during the change (the motion rules).
+- Light is "daylight in the same office": paper #F6F3EE, white cards, navy text, deeper blue/amber/green/red so they
+  read on white. The films stay dark in light mode: charts (`.chart-card`), the login lightboxes, news story charts
+  and lesson films (`tokens.css` re-declares the night palette inside them). The home page is always dark
+  (`data-theme-fixed`): its 3D scene is built for night, so it has no switch.
+- site.css's hand-written colours for cards, boxes you type in, the top bar, menus and hover tints became tokens
+  (`--panel-bg`, `--field-bg`, `--bar-bg`, `--menu-bg`, `--tint`...). Button text uses `--color-on-accent` /
+  `--color-on-danger` so it stays readable in both. Checked by a contrast scan of every page in light mode.

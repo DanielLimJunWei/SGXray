@@ -110,7 +110,8 @@ def test_the_answer_is_the_same_for_real_and_made_up_emails(app, inbox):
     c = account_holder(app)
     real, fake = ask(c, "ann@example.com"), ask(c, "nobody@example.com")
     assert real.status_code == fake.status_code == 200
-    strip = lambda r, e: re.sub(r'name="csrf" value="[^"]+"', "", r.get_data(as_text=True)).replace(e, "EMAIL")
+    # The form token and the script nonce are random on every page, so they're left out of the comparison.
+    strip = lambda r, e: re.sub(r'(name="csrf" value|nonce)="[^"]+"', "", r.get_data(as_text=True)).replace(e, "EMAIL")
     assert strip(real, "ann@example.com") == strip(fake, "nobody@example.com")
     assert len(inbox) == 1 and inbox[0][0] == "ann@example.com"              # only the real one gets mail
 
