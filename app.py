@@ -119,7 +119,8 @@ def create_app(db_path=None):
     app.context_processor(lambda: {"current_user": g.get("user"), "csrf_token": _csrf_token,
                                    "csp_nonce": g.get("csp_nonce", ""), "today": sgtime.today().isoformat(),
                                    "minutes": auth.RESET_MINUTES, "price_source": pricesource.name(),
-                                   "news_on": news.is_on(), "confirm_due": _confirm_due()})
+                                   "news_on": news.is_on(), "confirm_due": _confirm_due(),
+                                   "statement_due": _statement_due()})
 
     if updater.enabled():
         updater.start(db_path)          # new closing prices arrive by themselves after about 5:45pm (w410)
@@ -488,6 +489,16 @@ def create_app(db_path=None):
             return _trades_page(conn, uid, values={"side": "BUY", "date": sgtime.today().isoformat()},
                                 statement_error="No trades were ticked, so nothing was added."), 422
         return redirect(url_for("trades_page", statement_added=added))
+
+    @app.post("/statement-reminder/off")
+    @login_required
+    def statement_reminder_off():
+        """"Not this month": the reminder stays away until next month. Back to the page it was on (only this site)."""
+        conn = get_db()
+        with conn:
+            conn.execute("UPDATE users SET statement_reminder_off = ? WHERE id = ?",
+                         (sgtime.today().strftime("%Y-%m"), g.user["id"]))
+        return redirect(auth.safe_next(request.form.get("next")))
 
     def _same_trade(conn, uid, v):
         """A trade you already have with the same stock, day, side, shares and price: likely this email again."""
@@ -1381,7 +1392,7 @@ EMAILS_PER_HOUR = 30        # trade emails read per person per hour: far more th
 
 
 # Saved changes counted against ratelimit.CHANGES_PER_HOUR (logins, sign-ups and lookups have their own limits).
-CHANGE_ENDPOINTS = {"trades_page", "add_existing", "edit_trade", "delete_trade", "add_plan", "stop_plan", "delete_plan",
+CHANGE_ENDPOINTS = {"statement_reminder_off", "trades_page", "add_existing", "edit_trade", "delete_trade", "add_plan", "stop_plan", "delete_plan",
                     "trade_note", "practice_note", "practice_trades", "practice_undo", "practice_fees", "practice_reset",
                     "lesson_done", "add_goal", "remove_goal"}
 
@@ -1521,6 +1532,14 @@ def _confirm_email(link):
             f"sign up\" to remove the account, or ignore this email: an empty account that's never confirmed is "
             f"deleted after {db.UNCONFIRMED_DAYS} days.\n\n"
             f"SGXray")
+
+
+def _statement_due():
+    """The monthly statement reminder, on your portfolio and the check-in only (never the demo or practice)."""
+    user = g.get("user")
+    if not user or request.endpoint not in ("portfolio", "check_in"):
+        return None
+    return statements.reminder(get_db(), user["id"], sgtime.today())
 
 
 def _confirm_due():

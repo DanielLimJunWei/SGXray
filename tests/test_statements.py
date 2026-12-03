@@ -176,3 +176,51 @@ def test_the_statement_is_never_stored(app, db_path):
         for row in conn.execute(f"SELECT * FROM {t}").fetchall():          # noqa: S608  (test only)
             assert not any(isinstance(v, str) and ("99999999" in v or "Ann Tan" in v) for v in row), t
     conn.close()
+
+
+# ---------- The monthly reminder ----------
+
+def _uid(db_path, email="ann@example.com"):
+    conn = db.get_connection(db_path)
+    uid = db.get_user_by_email(conn, email)["id"]
+    return conn, uid
+
+
+def test_the_reminder_is_only_for_people_who_use_statements(app, db_path):
+    c = signed_up(app)
+    conn, uid = _uid(db_path)
+    assert statements.reminder(conn, uid, date(2026, 12, 5)) is None             # never used a statement
+    add(c, note="From a moomoo statement")
+    assert statements.reminder(conn, uid, date(2026, 12, 5)) == {"broker": "moomoo", "month": "November", "key": "2026-12"}
+    assert statements.reminder(conn, uid, date(2026, 12, 2)) is None             # too early: not out yet
+    assert statements.reminder(conn, uid, date(2027, 1, 4))["month"] == "December"
+    conn.close()
+
+
+def test_reading_a_statement_or_not_this_month_hides_it_until_next_month(app, db_path, monkeypatch):
+    import sgtime
+    monkeypatch.setattr(sgtime, "today", lambda: date(2026, 12, 5))
+    c = signed_up(app)
+    add(c, note="From a moomoo statement")
+    assert "statement for November should be out" in c.get("/portfolio").get_data(as_text=True)
+    r = c.post("/statement-reminder/off", data={"csrf": token(c, "/portfolio"), "next": "/portfolio"})
+    assert r.headers["Location"].endswith("/portfolio")
+    assert "should be out" not in c.get("/portfolio").get_data(as_text=True)
+    conn, uid = _uid(db_path)
+    assert statements.reminder(conn, uid, date(2027, 1, 4)) is not None          # back next month
+    with conn:
+        conn.execute("UPDATE users SET statement_reminder_off = NULL")
+        conn.execute("INSERT INTO security_log (user_id, event, at) VALUES (?, 'statement_read', '2026-12-04T09:00:00')",
+                     (uid,))
+    assert statements.reminder(conn, uid, date(2026, 12, 5)) is None             # this month's already read
+    conn.close()
+
+
+def test_the_reminder_never_sends_you_off_site_and_skips_the_demo(app, db_path, monkeypatch):
+    import sgtime
+    monkeypatch.setattr(sgtime, "today", lambda: date(2026, 12, 5))
+    c = signed_up(app)
+    add(c, note="From a moomoo statement")
+    r = c.post("/statement-reminder/off", data={"csrf": token(c, "/portfolio"), "next": "https://evil.example/"})
+    assert r.headers["Location"].endswith("/portfolio")
+    assert "should be out" not in c.get("/demo").get_data(as_text=True)

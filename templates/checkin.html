@@ -10,6 +10,7 @@
 <div class="page wrap checkin">
   <header class="page-head">
     <p class="eyebrow">Monthly check-in</p>
+    {% include "_statement_due.html" %}
     {% if r %}
     <h1>{{ month_name(r.month) }}{% if r.so_far %}, so far{% endif %}</h1>
     <p class="muted">How your portfolio did over the month, in one look. Once a month is enough: daily moves mostly

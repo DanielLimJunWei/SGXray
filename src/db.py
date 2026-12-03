@@ -476,6 +476,8 @@ MIGRATIONS = [
     ("news", "summary", "ALTER TABLE news ADD COLUMN summary TEXT"),
     # "Add a stock I already own": one buy at your average cost on a rough date, until the real trades are in.
     ("trades", "approx", "ALTER TABLE trades ADD COLUMN approx INTEGER NOT NULL DEFAULT 0 CHECK (approx IN (0, 1))"),
+    # The statement reminder (3 Dec 2026): the month ('YYYY-MM') you said "Not this month", so it stays away until the next.
+    ("users", "statement_reminder_off", "ALTER TABLE users ADD COLUMN statement_reminder_off TEXT"),
 ]
 
 

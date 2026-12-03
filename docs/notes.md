@@ -823,3 +823,9 @@ A portfolio with nothing in it (yours, practice, or the demo before it's loaded)
   trade confirms them, so the page calls it "early". "Subtotal" is the trade's fees; a fees line that doesn't add up
   to it, and an order filled in parts (the price is moomoo's average), are flagged.
 - New library: pypdf 6.21.4 (6.18.1 had three CVEs). Statements are read in memory and never stored.
+
+## 3 Dec 2026: the monthly statement reminder
+- From the 3rd of each month, someone who has added trades from a moomoo statement sees one quiet line on their
+  portfolio and check-in: "Your moomoo statement for November should be out by now. Upload it ...", with "Not this
+  month" (kept in `users.statement_reminder_off` as 'YYYY-MM'). It goes away once a statement is read that month.
+  Never on the demo or practice. `statements.reminder`, `tests/test_statements.py`.

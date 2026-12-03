@@ -1,0 +1,11 @@
+{#- The monthly statement reminder: for someone who adds trades from a statement, until this month's is read. -#}
+{% if statement_due %}
+<div class="statement-due" role="status">
+  <p>Your {{ statement_due.broker }} statement for {{ statement_due.month }} should be out by now. <a href="{{ url_for('trades_page') }}#statement">Upload it</a> to add {{ statement_due.month }}'s trades.</p>
+  <form method="post" action="{{ url_for('statement_reminder_off') }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ request.path }}">
+    <button class="btn btn-ghost" type="submit">Not this month</button>
+  </form>
+</div>
+{% endif %}

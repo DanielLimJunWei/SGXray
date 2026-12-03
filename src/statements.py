@@ -64,6 +64,31 @@ class Statement:
     problem: str | None = None
 
 
+REMIND_FROM_DAY = 3                 # statements are usually out by the 3rd of the next month
+
+
+def reminder(conn, user_id, today):
+    """"Your November statement should be out": for someone who has added trades from a statement before, from the
+    3rd of each month until they read a statement this month or say "Not this month". None when there's nothing to say.
+    {"broker": "moomoo", "month": "November", "key": "2026-12"} otherwise."""
+    if today.day < REMIND_FROM_DAY:
+        return None
+    key = today.strftime("%Y-%m")
+    user = conn.execute("SELECT statement_reminder_off FROM users WHERE id = ?", (user_id,)).fetchone()
+    if user is None or user["statement_reminder_off"] == key:
+        return None
+    used = conn.execute("SELECT 1 FROM trades WHERE user_id = ? AND note LIKE 'From a moomoo statement%' LIMIT 1",
+                        (user_id,)).fetchone()
+    if not used:
+        return None
+    read_now = conn.execute("SELECT 1 FROM security_log WHERE user_id = ? AND event = 'statement_read' AND at >= ? "
+                            "LIMIT 1", (user_id, f"{key}-01")).fetchone()
+    if read_now:
+        return None
+    last = date(today.year - (today.month == 1), 12 if today.month == 1 else today.month - 1, 1)
+    return {"broker": "moomoo", "month": f"{last:%B}", "key": key}
+
+
 def pdf_text(raw):
     """The text of a PDF, or None if it isn't one SGXray can read. Never raises on a strange file."""
     if not raw or not raw.startswith(b"%PDF"):

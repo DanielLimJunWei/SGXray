@@ -65,6 +65,7 @@
   <header class="page-head">
     <p class="eyebrow">{% if mode == "demo" %}Demo portfolio · sample trades, real SGX prices{% elif mode == "practice" %}Practice · pretend money, real SGX prices{% else %}Your portfolio · {{ current_user.email }}{% endif %}</p>
     <h1>{{ "Practice portfolio" if mode == "practice" else "Your portfolio" }}</h1>
+    {% include "_statement_due.html" %}
     {% if s %}
     <div class="dash-meta">
       <p class="as-of" data-live-as-of>{% if s.prices_as_of %}Prices as of {{ s.prices_as_of|longdate }}{% elif waiting %}Prices: waiting for today's close{% else %}No prices downloaded yet{% endif %} · {{ term("closing-price", "closing prices") }}{% set behind = not s.prices_as_of or s.prices_as_of < next_close %} <span class="as-of-next">· {% if behind %}catching up: newer prices within about 15 minutes{% else %}next update {{ next_update }}{% endif %}</span></p>
