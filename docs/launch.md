@@ -9,7 +9,8 @@ bad release. Checked 2 Dec 2026. ✅ done · ⏳ waiting on someone · 🔧 stil
 | | What | Status |
 |---|---|---|
 | ⏳ | **Price licence (w418).** Yahoo's terms forbid public use. Needs a provider that allows showing prices to visitors, in writing: Marketstack (asked 25 and 26 Nov), Twelve Data (to ask), SGX itself (to ask, data@sgx.com). Research: `docs/notes.md`, "price sources if Marketstack stays silent". | Waiting on replies |
-| 🔧 | **Switch prices to that provider.** Only `src/market.py` changes, plus `PRICE_SOURCE` in `app.py` (the footer, terms and privacy name it). About a day's work once the provider is chosen. Then re-check closes against SGX to the cent, missing days, dividends and the DBS 2024 bonus issue. | After the licence |
+| ✅ | **Switching provider is a setting** (3 Dec): `SGXRAY_PRICE_SOURCE` = `twelvedata` or `marketstack`, with its key in `SGXRAY_PRICE_API_KEY`. The footer, terms and privacy name whichever is on. The live site refuses to start on Yahoo (unless `SGXRAY_ALLOW_YAHOO=1`, for a private test run only) or without a key. | Built |
+| ⏳ | **Check the provider before paying:** put a trial key in `.env`, then `python src/check_prices.py twelvedata` (or `marketstack`). It compares their closes, dividends, splits and bonus issues with SGXray's own, read-only. Both readers follow the providers' documents but haven't met a live key yet; Marketstack's symbol form for SGX (`D05.XSES` assumed) is the first thing it will show. | Your trial key |
 | ⏳ | **Render (w404):** a paid Starter plan, so the site doesn't sleep and the evening price update runs. | Your card |
 | ⏳ | **Email service and domain (w417):** without them, "Forgot your password?" can't send anything on the live site. | Your sign-up |
 | ✅ | **News only from publishers who agreed (w422).** `SGXRAY_NEWS_SOURCES` lists them; the live site starts with `none`, which hides News from the top bar and fetches nothing. Add each publisher's name once it says yes in writing (e.g. `CNA`). | Built 2 Dec |
@@ -36,6 +37,7 @@ bad release. Checked 2 Dec 2026. ✅ done · ⏳ waiting on someone · 🔧 stil
 | `SGXRAY_BASE_URL` | The site's own address, e.g. `https://sgxray.app`: links in emails are built from it, never from the visitor's request |
 | `SGXRAY_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `SGXRAY_MAIL_FROM` | From the email service |
 | `SGXRAY_NEWS_SOURCES` | `none` until a publisher agrees; then their names, comma-separated |
+| `SGXRAY_PRICE_SOURCE`, `SGXRAY_PRICE_API_KEY` | The licensed provider (`twelvedata` or `marketstack`) and its key. `SGXRAY_ALLOW_YAHOO=1` only for the private run before the licence |
 | Set by the blueprint | `SGXRAY_SECRET_KEY` (generated), `SGXRAY_HTTPS=1`, `SGXRAY_PROXIES=1`, `WEB_CONCURRENCY=2` |
 
 ### Worth doing, not blocking
@@ -55,7 +57,9 @@ bad release. Checked 2 Dec 2026. ✅ done · ⏳ waiting on someone · 🔧 stil
    (`[prices] ... SGT: updated`) appears after about 5:45pm.
 3. **Back-up check:** in Neon, find where to restore the database to an earlier time and note how far back the
    plan goes (unverified: Neon's free plan keeps a short history only).
-4. **Switch to the licensed prices**, deploy, check a few closes against SGX's own site.
+4. **Switch to the licensed prices:** set `SGXRAY_PRICE_SOURCE` and its key, remove `SGXRAY_ALLOW_YAHOO`, and
+   check a few closes against SGX's own site. Prices already saved from Yahoo stay (they're the same closes);
+   from then on every new close, dividend and lookup comes from the provider.
 5. **Launch:** share the address (w406). Watch the logs that evening and the next morning.
 
 ## 3. If a release goes wrong (rollback)

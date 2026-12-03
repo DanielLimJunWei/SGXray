@@ -52,7 +52,7 @@ nav.site { position: fixed; top: var(--space-4); left: 50%; transform: translate
   padding: var(--space-3) var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-lg);
   background: rgba(10, 15, 30, 0.72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 .brand { display: flex; align-items: center; gap: var(--space-3); font: 600 var(--text-lg)/1 var(--font-display); letter-spacing: -0.01em; color: var(--color-text); text-decoration: none; }
-.brand svg { width: 24px; height: 24px; }
+.brand-mark { width: 40px; height: 40px; margin: -8px -4px -8px -6px; }   /* the mark has air round it: pull it in so the bar stays the same height */
 nav.site ul { display: flex; gap: var(--space-6); list-style: none; margin: 0; padding: 0; }
 nav.site ul a { font: 500 var(--text-sm)/1 var(--font-sans); color: var(--color-text-muted); text-decoration: none; }
 nav.site ul a:hover, nav.site ul a[aria-current="page"] { color: var(--color-text); }
@@ -138,7 +138,7 @@ nav.site ul a:hover, nav.site ul a[aria-current="page"] { color: var(--color-tex
 .clip-left { left: 22%; } .clip-right { right: 22%; }
 .film-edge { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4) 0;
   font: 500 10px/1 var(--font-mono); letter-spacing: 0.14em; color: rgba(156, 196, 255, 0.55); }   /* printed like a real film edge */
-.film-mark { width: 12px; height: 12px; }
+.film-mark { width: 14px; height: 14px; }
 .film-caption { margin-left: auto; letter-spacing: 0.08em; text-transform: uppercase; }
 .film-scan { padding-left: var(--space-3); margin-left: var(--space-1); border-left: 1px solid rgba(156, 196, 255, 0.25); text-transform: uppercase; color: rgba(227, 163, 94, 0.75); }
 .film-image { margin: var(--space-3) var(--space-4) 0; height: 124px; transition: opacity 450ms var(--ease-out); }
@@ -1233,3 +1233,13 @@ details[open]::details-content { block-size: auto; }
 .confirm-bar b { color: var(--color-text); font-weight: 500; }
 .confirm-bar form { margin: 0; }
 .confirm-bar + .page, .confirm-bar + .page.lightbox-page { padding-top: var(--space-8); }   /* the bar took the top space */
+
+/* Add trades from a statement (w415): the trades found, each with a tick box. */
+.email-upload textarea { width: 100%; font: var(--text-sm)/1.5 var(--font-mono); color: var(--color-text); background: rgba(5, 8, 16, 0.72);
+  border: 1px solid rgba(156, 196, 255, 0.18); border-radius: 4px; padding: var(--space-2) var(--space-3); resize: vertical; }
+.statement-found { display: grid; gap: var(--space-3); margin-top: var(--space-5); }
+.statement-list, .statement-aside { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); font-size: var(--text-sm); }
+.statement-list label { display: flex; gap: var(--space-3); align-items: baseline; }
+.statement-list .form-note { margin: var(--space-2) 0 0 var(--space-8); }
+.statement-aside { color: var(--color-text-muted); gap: var(--space-1); }
+.statement-found .btn { justify-self: start; }

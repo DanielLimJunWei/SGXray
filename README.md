@@ -53,6 +53,10 @@ data; add `--accounts` for every account). To run the tests on PostgreSQL too, s
 **Docker** (how the live site runs): `docker compose up --build` starts SGXray behind gunicorn with its own
 PostgreSQL, at http://127.0.0.1:8000. Put `SGXRAY_SECRET_KEY=...` in `.env` first (see `docker-compose.yml`).
 
+**Prices** come from Yahoo Finance on your own computer. The live site uses a licensed provider, chosen with
+`SGXRAY_PRICE_SOURCE` (`twelvedata` or `marketstack`) and its key in `SGXRAY_PRICE_API_KEY`;
+`python src/check_prices.py twelvedata` compares a provider with SGXray's saved prices before you pay for it.
+
 **Hosting:** Render, from `render.yaml`. Settings and the launch steps are in [docs/launch.md](docs/launch.md).
 
 ## How it's built

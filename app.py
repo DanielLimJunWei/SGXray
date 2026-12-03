@@ -51,6 +51,8 @@ import risk  # noqa: E402
 import sgtime  # noqa: E402
 import stories  # noqa: E402
 import lookup  # noqa: E402
+import pricesource  # noqa: E402
+import statements  # noqa: E402
 import tradeemail  # noqa: E402
 import mailer  # noqa: E402
 from performance import compare, per_stock  # noqa: E402
@@ -68,6 +70,9 @@ import whatif  # noqa: E402
 
 def create_app(db_path=None):
     """Builds the app. Tests pass their own temporary database; normally it's data/sgxray.db."""
+    problem = pricesource.startup_problem(live=os.environ.get("SGXRAY_HTTPS") == "1")
+    if problem:
+        raise RuntimeError(problem)              # e.g. the live site set to Yahoo, or a provider with no key
     app = Flask(__name__)
     app.config["DB_PATH"] = db_path
     app.config.update(
@@ -78,7 +83,7 @@ def create_app(db_path=None):
         PERMANENT_SESSION_LIFETIME=timedelta(days=7),
         MAX_CONTENT_LENGTH=2 * 1024 * 1024,          # refuse uploads over 2 MB
         MARKET_DOWNLOAD=trades.download_market_data, # tests swap in a fake, so they never use the internet
-        TICKER_LOOKUP=lookup.yahoo_info,              # the same for looking up a new SGX code
+        TICKER_LOOKUP=lookup.info,              # the same for looking up a new SGX code
         SEND_EMAIL=mailer.send,                       # tests swap in a fake inbox
         EMAIL_IN_BACKGROUND=True,                     # so a real account doesn't answer slower than a made-up one
         # w420: ask new accounts to confirm their email, only when emails can actually go out (an email service, or
@@ -113,7 +118,7 @@ def create_app(db_path=None):
     app.context_processor(_lesson_spot)             # "See it in the demo" from a lesson: the highlight and its panel
     app.context_processor(lambda: {"current_user": g.get("user"), "csrf_token": _csrf_token,
                                    "csp_nonce": g.get("csp_nonce", ""), "today": sgtime.today().isoformat(),
-                                   "minutes": auth.RESET_MINUTES, "price_source": PRICE_SOURCE,
+                                   "minutes": auth.RESET_MINUTES, "price_source": pricesource.name(),
                                    "news_on": news.is_on(), "confirm_due": _confirm_due()})
 
     if updater.enabled():
@@ -411,6 +416,79 @@ def create_app(db_path=None):
         values = {**blank, **{k: v for k, v in reading.values.items() if v}}
         return _trades_page(conn, uid, values=values, email_read=reading, email_same=_same_trade(conn, uid, values))
 
+    @app.post("/trades/statement")
+    @login_required
+    def trade_statement():
+        """Upload a broker statement (PDF) or paste its text: read in memory, never stored. The SGX trades found are
+        listed for you to tick and add; nothing is saved here."""
+        conn, uid = get_db(), g.user["id"]
+        blank = {"side": "BUY", "date": sgtime.today().isoformat()}
+        key = f"statement:{uid}"
+        if auth.limited(conn, key, EMAILS_PER_HOUR, 60):
+            return _trades_page(conn, uid, values=blank, statement_error="That's a lot of statements in an hour. "
+                                "Try again later."), 429
+        auth.count(conn, key)
+        upload = request.files.get("statement")
+        pasted = request.form.get("statement_text", "")[:statements.MAX_TEXT]
+        if upload is not None and upload.filename:
+            text = statements.pdf_text(upload.read()) if upload.filename.lower().endswith(".pdf") else None
+            if text is None:
+                return _trades_page(conn, uid, values=blank, statement_error="That file couldn't be read as a PDF "
+                                    "statement. Download the statement from your broker's app as a PDF, or copy its "
+                                    "text and paste it in instead."), 422
+        elif pasted.strip():
+            text = pasted
+        else:
+            return _trades_page(conn, uid, values=blank, statement_error="Choose a statement PDF, or paste its text."), 422
+        st = statements.read(text, db.get_instruments(conn), sgtime.today())
+        db.log_security_event(conn, "statement_read", uid, request.remote_addr)
+        if st.problem:
+            return _trades_page(conn, uid, values=blank, statement_error=st.problem), 422
+        same = [bool(_same_trade(conn, uid, t.values)) for t in st.trades]
+        return _trades_page(conn, uid, values=blank, statement=st, statement_same=same)
+
+    @app.post("/trades/statement/add")
+    @login_required
+    def trade_statement_add():
+        """Adds the ticked trades from a statement, oldest first, each through the normal checks. The values come
+        from the form (you could have changed them), so they're checked exactly like a trade typed in."""
+        conn, uid = get_db(), g.user["id"]
+        try:
+            n = min(int(request.form.get("n", "0")), 200)
+        except ValueError:
+            n = 0
+        picked = []
+        for i in range(n):
+            if request.form.get(f"pick-{i}") != "1":
+                continue
+            values = trades.form_values({k: request.form.get(f"t-{i}-{k}", "") for k in
+                                         ("ticker", "side", "date", "quantity", "price", "fees", "note")})
+            picked.append(values)
+        picked.sort(key=lambda v: v.get("date", ""))
+        added, problems = 0, []
+        for v in picked:
+            trade, why = trades.check(conn, uid, v)
+            if why:
+                problems.append(f"{v.get('ticker', '').removesuffix('.SI')} on {v.get('date')}: {' '.join(why)}")
+                continue
+            db.add_trade(conn, uid, trade["ticker"], trade["trade_date"], trade["side"], trade["quantity"],
+                         trade["price"], trade["fees"], trade["note"])
+            added += 1
+        if added:
+            db.log_security_event(conn, "trade_added", uid, request.remote_addr)
+            first = {}                                   # each stock's earliest new trade: prices from then on
+            for v in picked:
+                first.setdefault(v["ticker"], v["date"])
+            for ticker, day in first.items():
+                _market_note(conn, {"ticker": ticker, "trade_date": day})
+        if problems:
+            return _trades_page(conn, uid, values={"side": "BUY", "date": sgtime.today().isoformat()},
+                                statement_added=added, statement_problems=problems), 422
+        if not picked:
+            return _trades_page(conn, uid, values={"side": "BUY", "date": sgtime.today().isoformat()},
+                                statement_error="No trades were ticked, so nothing was added."), 422
+        return redirect(url_for("trades_page", statement_added=added))
+
     def _same_trade(conn, uid, v):
         """A trade you already have with the same stock, day, side, shares and price: likely this email again."""
         for t in db.get_trades(conn, uid):
@@ -613,7 +691,7 @@ def create_app(db_path=None):
         auth.count(conn, key)
         info = current_app.config["TICKER_LOOKUP"](ticker)
         if info is None:
-            return _lookup_failed(conn, uid, typed, "Yahoo Finance couldn't be reached just now. Try again in a minute.", 503)
+            return _lookup_failed(conn, uid, typed, f"{pricesource.name()} couldn't be reached just now. Try again in a minute.", 503)
         found = lookup.describe(info)
         if found is None:
             return _lookup_failed(conn, uid, typed, f"We couldn't find {ticker} on SGX. Check the code: "
@@ -643,7 +721,8 @@ def create_app(db_path=None):
 
     def _trades_page(conn, uid, values, problems=None, lookup_error=None, lookup_code=None,
                      plan_problems=None, plan_values=None, existing_problems=None, existing_values=None,
-                     email_read=None, email_error=None, email_same=None):
+                     email_read=None, email_error=None, email_same=None, statement=None, statement_same=None,
+                     statement_error=None, statement_added=None, statement_problems=None):
         names = {r["ticker"]: r["name"] for r in db.get_instruments(conn)}
         for p in conn.execute("SELECT * FROM plans WHERE user_id = ?", (uid,)).fetchall():
             plans.catch_up(conn, p)                    # any month whose close has arrived since
@@ -680,6 +759,10 @@ def create_app(db_path=None):
                                existing_saved=request.args.get("existing") == "1",
                                note_flash=request.args.get("note", ""), correction=correction,
                                email_read=email_read, email_error=email_error, email_same=email_same,
+                               statement=statement, statement_same=statement_same or [],
+                               statement_error=statement_error, statement_problems=statement_problems,
+                               statement_added=statement_added if statement_added is not None
+                               else request.args.get("statement_added", type=int),
                                **_stock_filter(rows, names))
 
     def _correction(conn, uid, ticker, typed, names):
@@ -1347,9 +1430,8 @@ def _close_db(_error=None):
         conn.close()
 
 
-# Who supplies SGXray's prices and dividends, named on every page's footer, the terms and the privacy policy.
-# One setting, so the day SGXray moves to a licensed provider (w418), every page says so at once and truthfully.
-PRICE_SOURCE = "Yahoo Finance"
+# Who supplies SGXray's prices and dividends is named on every page's footer, the terms and the privacy policy, from
+# the one setting that also picks the provider (SGXRAY_PRICE_SOURCE, src/pricesource.py), so they can't disagree.
 
 # SGXray's data protection contact, shown on /privacy and /terms. SGXRAY_CONTACT_EMAIL overrides it (for example a
 # domain address later); a blank setting falls back to this one.

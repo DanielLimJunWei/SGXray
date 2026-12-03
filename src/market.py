@@ -1,6 +1,7 @@
 """Market data for SGXray: downloads daily closing prices and dividends and saves them in the database.
 
-Data comes from yfinance (unofficial Yahoo Finance data). Every price is saved, so each
+Data comes from the provider chosen in SGXRAY_PRICE_SOURCE (src/pricesource.py): Yahoo Finance through yfinance on
+your own computer, a licensed provider (Twelve Data or Marketstack) on the live site. Every price is saved, so each
 day is downloaded only once: later runs fetch just the days after the newest saved one.
 
 Run it directly to update prices and dividends for every ticker anyone has traded, plus the STI ETF:
@@ -16,6 +17,7 @@ from datetime import date, datetime, time as clock_time, timedelta, timezone
 import yfinance as yf
 
 import db
+import pricesource
 from adjust import price_factor, yahoo_actions
 from instruments import seed_instruments
 
@@ -82,7 +84,10 @@ def download_closes(ticker, start, end):
 
     Returns a list of ('YYYY-MM-DD', close) pairs. auto_adjust=False leaves out the dividend
     adjustment, but Yahoo still adjusts for splits and bonus issues; update_prices undoes that.
+    A licensed provider (SGXRAY_PRICE_SOURCE) answers instead when one is chosen.
     """
+    if pricesource.chosen() != "yahoo":
+        return pricesource.closes(ticker, start, end)
     df = yf.Ticker(ticker).history(
         start=start.isoformat(),
         end=(end + timedelta(days=1)).isoformat(),     # Yahoo's end date is not included, so add a day
@@ -137,8 +142,9 @@ def update_prices(conn, tickers, now=None, download=download_closes, pause=PAUSE
                 rows = download(ticker, start, stop)
                 # Keep only days in the range we asked for. Yahoo sometimes adds today's live price.
                 rows = [(d, c) for d, c in rows if start.isoformat() <= d <= stop.isoformat()]
-                # Undo Yahoo's split/bonus adjustment, so we store the price really traded.
-                actions = yahoo_actions(conn, ticker)
+                # Undo Yahoo's split/bonus adjustment, so we store the price really traded. A licensed provider
+                # already gives that price (pricesource.adjusted() is False), so nothing is undone.
+                actions = yahoo_actions(conn, ticker) if pricesource.adjusted() else []
                 rows = [(d, round(c * price_factor(actions, d), 4)) for d, c in rows]
                 if latest:                                  # days already saved: compare, correct if changed
                     fixed, held = db.correct_prices(conn, ticker, [(d, c) for d, c in rows if d <= latest],
@@ -172,6 +178,8 @@ def download_dividends(ticker):
 
     Like prices, old amounts are adjusted for splits and bonus issues; update_dividends undoes that.
     """
+    if pricesource.chosen() != "yahoo":
+        return pricesource.dividends(ticker)
     series = yf.Ticker(ticker).dividends
     return [(day.strftime("%Y-%m-%d"), round(float(amount), 6)) for day, amount in series.items() if amount > 0]
 
@@ -194,7 +202,7 @@ def update_dividends(conn, tickers, now=None, download=download_dividends, pause
         if i and pause:
             time.sleep(pause)
         try:
-            actions = yahoo_actions(conn, ticker)
+            actions = yahoo_actions(conn, ticker) if pricesource.adjusted() else []
             rows = [
                 (d, round(a * price_factor(actions, d), 6))       # the amount really paid per share
                 for d, a in download(ticker)
@@ -221,6 +229,8 @@ def download_announced(ticker):
     """The ex-dividend date(s) Yahoo lists in a ticker's calendar, as 'YYYY-MM-DD' strings. Yahoo shows the
     next announced one, or the last one once it has passed (update_announced keeps only future dates). SGX
     stocks get no payment date or amount here, so SGXray never claims one."""
+    if pricesource.chosen() != "yahoo":
+        return pricesource.announced(ticker, datetime.now(SGT).date().isoformat())
     cal = yf.Ticker(ticker).calendar or {}
     value = cal.get("Ex-Dividend Date")
     values = value if isinstance(value, (list, tuple)) else [value]
@@ -270,6 +280,8 @@ class ActionUpdate:
 def download_actions(ticker):
     """Every split or bonus issue Yahoo knows for a ticker, as ('YYYY-MM-DD' ex-date, factor) pairs.
     Yahoo calls them all "splits": DBS's 1-for-10 bonus issue shows as a 1.1 split."""
+    if pricesource.chosen() != "yahoo":
+        return pricesource.actions(ticker)
     series = yf.Ticker(ticker).splits
     return [(day.strftime("%Y-%m-%d"), float(f)) for day, f in series.items() if f > 0 and f != 1]
 

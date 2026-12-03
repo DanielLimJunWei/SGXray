@@ -8,6 +8,8 @@
 <link rel="preload" href="{{ url_for('static', filename='fonts/inter.woff2') }}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
+<link rel="icon" href="{{ url_for('static', filename='brand/sgxray-icon.svg') }}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='brand/apple-touch-icon.png') }}">
 {% block head %}{% endblock %}
 </head>
 <body>
@@ -19,10 +21,9 @@
 
 <nav class="site" aria-label="Main">
   <a class="brand" href="{{ url_for('home') }}">
-    <svg viewBox="0 0 7 7" aria-hidden="true" shape-rendering="crispEdges">
-      <g fill="#9CC4FF"><rect x="0" y="0" width="1" height="1"/><rect x="6" y="0" width="1" height="1"/><rect x="1" y="1" width="1" height="1"/><rect x="5" y="1" width="1" height="1"/><rect x="2" y="2" width="1" height="1"/><rect x="4" y="2" width="1" height="1"/><rect x="2" y="4" width="1" height="1"/><rect x="4" y="4" width="1" height="1"/><rect x="1" y="5" width="1" height="1"/><rect x="5" y="5" width="1" height="1"/><rect x="0" y="6" width="1" height="1"/><rect x="6" y="6" width="1" height="1"/></g>
-      <rect x="3" y="3" width="1" height="1" fill="#E3A35E"/>
-    </svg>
+    {#- The logo (3 Dec 2026): a price chart behind an X-ray viewer; inside it the candles show as bone. Drawn in
+        static/brand with the draw-svg skill. -#}
+    <img class="brand-mark" src="{{ url_for('static', filename='brand/sgxray-mark.svg') }}" alt="" width="40" height="40">
     SGXray
   </a>
   {% block navlinks %}{% endblock %}

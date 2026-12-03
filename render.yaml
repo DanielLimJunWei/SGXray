@@ -27,6 +27,12 @@ services:
         value: "2"
       - key: SGXRAY_BASE_URL         # the site's own address, for links in emails (e.g. https://sgxray.example)
         sync: false
+      # Prices (w418): the live site won't start on Yahoo. Pick the licensed provider (twelvedata or marketstack)
+      # and type its key into Render's dashboard. For a private test run before the licence, SGXRAY_ALLOW_YAHOO=1.
+      - key: SGXRAY_PRICE_SOURCE
+        sync: false
+      - key: SGXRAY_PRICE_API_KEY
+        sync: false
       - key: SGXRAY_NEWS_SOURCES     # publishers that agreed in writing (w422), e.g. "CNA"; "none" until then
         value: none
       # Email (w417): typed into Render's dashboard once the email service is set up. Without SGXRAY_SMTP_HOST no

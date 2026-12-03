@@ -25,6 +25,7 @@ protobuf==7.36.2
 psycopg-binary==3.3.9
 psycopg==3.3.9
 pycparser==3.12
+pypdf==6.21.4
 python-dateutil==4.0.0
 pytz==2026.6
 requests==2.34.2

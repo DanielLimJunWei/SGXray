@@ -75,16 +75,15 @@ def test_the_terms_say_education_not_advice(app):
 
 
 def test_every_page_names_the_real_price_source_from_one_setting(app, monkeypatch):
-    """The footer, terms and privacy notice all name whoever really supplies the prices (app.PRICE_SOURCE), so
-    moving to a licensed provider (w418) can't leave one page saying the old name."""
-    import app as app_module
+    """The footer, terms and privacy notice all name whoever really supplies the prices, from the setting that picks
+    the provider (SGXRAY_PRICE_SOURCE), so moving to a licensed one (w418) can't leave one page saying the old name."""
     c = app.test_client()
     for path in ("/", "/terms", "/privacy", "/learn"):
-        assert app_module.PRICE_SOURCE in c.get(path).get_data(as_text=True), path
-    monkeypatch.setattr(app_module, "PRICE_SOURCE", "Example Data Ltd")
+        assert "Yahoo Finance" in c.get(path).get_data(as_text=True), path
+    monkeypatch.setenv("SGXRAY_PRICE_SOURCE", "twelvedata")
     for path in ("/", "/terms", "/privacy"):
         page = c.get(path).get_data(as_text=True)
-        assert "Example Data Ltd" in page and "Yahoo" not in page, path
+        assert "Twelve Data" in page and "Yahoo" not in page, path
 
 
 def test_the_terms_promise_only_what_the_code_does(app):

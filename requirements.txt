@@ -18,3 +18,6 @@ requests==2.34.2
 psycopg[binary]==3.3.9
 # The web server on the live site (w403); flask run is only for your own computer.
 gunicorn==26.2.0
+# Reading the text of a broker statement PDF (moomoo first). Pure Python, no other libraries. 6.21.4 fixes
+# CVE-2026-119203/4/5 in earlier versions (pip-audit, 3 Dec 2026).
+pypdf==6.21.4

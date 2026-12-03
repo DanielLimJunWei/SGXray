@@ -796,3 +796,30 @@ A portfolio with nothing in it (yours, practice, or the demo before it's loaded)
 - `docs/launch.md`: what blocks launch, the Render settings, deploy-day steps and how to roll back.
 - `/healthz` for Render's health check (answers only "ok"; not rate-limited). `SGXRAY_NEWS_SOURCES` limits Market
   today to publishers who agreed; the live site starts with `none`, which also hides News from the top bar.
+
+## 3 Dec 2026: the price provider is a setting (w418)
+- `src/pricesource.py`: `SGXRAY_PRICE_SOURCE` = `yahoo` (default, your computer), `twelvedata` or `marketstack`;
+  `SGXRAY_PRICE_API_KEY` is the key. `market.py`'s four downloads and the stock lookup ask the chosen provider;
+  the footer, terms and privacy name it. An unknown name is an error, never a quiet fall back to Yahoo.
+- The live site (`SGXRAY_HTTPS=1`) refuses to start on Yahoo unless `SGXRAY_ALLOW_YAHOO=1` (private test runs only),
+  or on a provider without a key.
+- Yahoo's past prices are adjusted for later splits, so SGXray undoes that; Twelve Data is asked for `adjust=none`
+  and Marketstack's `close` is taken as its raw close, so nothing is undone for them (`pricesource.adjusted()`).
+- Twelve Data: `/time_series`, `/dividends`, `/splits`, `/stocks`, `/etfs` with `mic_code=XSES` (from its docs).
+  Marketstack v2: `/v2/eod`, `/v2/dividends`, `/v2/splits`, `/v2/tickers/{symbol}`, symbols as `D05.XSES`
+  (assumed; `SGXRAY_MARKETSTACK_SUFFIX` changes it), every page of 1,000 rows. Neither tested with a live key yet.
+- `python src/check_prices.py twelvedata|marketstack [tickers] [--days N]` compares a provider with SGXray's saved
+  closes (half a cent and 0.5% tolerance), dividends (1%) and splits/bonus issues, read-only; the key comes from
+  `.env`. Announced ex-dates come from the provider's dividend list (future dates) instead of Yahoo's calendar.
+
+## 3 Dec 2026: add trades from a statement (w415, moomoo first)
+- Trades → Add a trade → "Add trades from a statement (moomoo)": upload the statement PDF or paste its text.
+  `src/statements.py` reads only the "Trades - Securities" part (never balances or positions), lists the SGX trades
+  with a tick box each, and sets aside US/HK trades and short sales ("Sell to Open"), with the reason. Ticked trades
+  are added oldest first, each through `trades.check`; any that fail are listed and the rest still added. A trade
+  you already have is shown unticked; a code not in SGXray's list is shown but can't be ticked until added.
+- moomoo's layout comes from one friend's monthly statement (US trades only, stocks and numbers changed for privacy).
+  The SGX details (exchange "SG", SGD, the fee names) are assumptions until a real, unedited statement with an SGX
+  trade confirms them, so the page calls it "early". "Subtotal" is the trade's fees; a fees line that doesn't add up
+  to it, and an order filled in parts (the price is moomoo's average), are flagged.
+- New library: pypdf 6.21.4 (6.18.1 had three CVEs). Statements are read in memory and never stored.

@@ -1,4 +1,4 @@
-"""Adding any SGX stock, REIT or ETF, looked up on Yahoo Finance (w309).
+"""Adding any SGX stock, REIT or ETF, looked up with the price provider (Yahoo on your computer; w309, w418).
 
 The starter list (instruments.py) has 10 well-known names. Anyone else's stock is typed in by its
 SGX code (C6L for Singapore Airlines), checked here, looked up on Yahoo, and added to the list
@@ -43,6 +43,23 @@ def describe(info):
         return None
     sector = info.get("industry") if type_ == "reit" else info.get("sector")
     return name, type_, (str(sector)[:60] if sector else None)
+
+
+def info(ticker):
+    """Asks the chosen price provider (src/pricesource.py) about one ticker, as a dict `describe` reads: Yahoo's
+    own, or a licensed provider's answer put in the same shape. None if the provider couldn't be reached."""
+    import pricesource
+    if pricesource.chosen() == "yahoo":
+        return yahoo_info(ticker)
+    try:
+        found = pricesource.info(ticker)
+    except pricesource.SourceError:
+        return None
+    if not found or not found.get("name"):
+        return {}
+    return {"exchange": "SES", "quoteType": "ETF" if found["type"] == "etf" else "EQUITY",
+            "industry": "REIT" if found["type"] == "reit" else None, "longName": found["name"],
+            "sector": found.get("sector")}
 
 
 def yahoo_info(ticker):

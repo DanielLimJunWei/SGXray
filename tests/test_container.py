@@ -60,10 +60,11 @@ def test_the_render_settings_hold_no_secrets():
     code = [line.split("#")[0] for line in lines]                 # comments may say "password"; settings mustn't hold one
     assert "postgresql://" not in text
     assert not any("password" in c.lower() for c in code if "key: SGXRAY_SMTP_PASSWORD" not in c)
-    secret = ("DATABASE_URL", "SGXRAY_SECRET_KEY", "SGXRAY_SMTP_PASSWORD", "SGXRAY_SMTP_USER")
+    secret = ("DATABASE_URL", "SGXRAY_SECRET_KEY", "SGXRAY_SMTP_PASSWORD", "SGXRAY_SMTP_USER", "SGXRAY_PRICE_API_KEY")
     after = {k: lines[i + 1].strip() for i, line in enumerate(lines) for k in secret if f"key: {k}" in line}
     assert after == {"DATABASE_URL": "sync: false", "SGXRAY_SECRET_KEY": "generateValue: true",
-                     "SGXRAY_SMTP_PASSWORD": "sync: false", "SGXRAY_SMTP_USER": "sync: false"}   # typed into Render
+                     "SGXRAY_SMTP_PASSWORD": "sync: false", "SGXRAY_SMTP_USER": "sync: false",
+                     "SGXRAY_PRICE_API_KEY": "sync: false"}                                  # typed into Render
     assert "region: singapore" in text and "autoDeployTrigger: checksPass" in text
     for key in ("SGXRAY_HTTPS", "SGXRAY_PROXIES"):
         assert lines[[i for i, l in enumerate(lines) if f"key: {key}" in l][0] + 1].strip() == 'value: "1"'

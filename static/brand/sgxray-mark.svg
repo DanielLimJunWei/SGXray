@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="sgxray-mark-title"><title id="sgxray-mark-title">SGXray</title>
+<defs>
+<radialGradient id="sgxray-mark-screen" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#17414A"/><stop offset="0.65" stop-color="#0C2329"/><stop offset="1" stop-color="#050E12"/></radialGradient>
+<linearGradient id="sgxray-mark-frame" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A5466"/><stop offset="0.5" stop-color="#2B323F"/><stop offset="1" stop-color="#1A1F28"/></linearGradient>
+<linearGradient id="sgxray-mark-clip-metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9AA4B5"/><stop offset="1" stop-color="#525C6C"/></linearGradient>
+<linearGradient id="sgxray-mark-up" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7AD8AA"/><stop offset="1" stop-color="#46A97B"/></linearGradient>
+<linearGradient id="sgxray-mark-down" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#EE8E94"/><stop offset="1" stop-color="#C85A62"/></linearGradient>
+<clipPath id="sgxray-mark-clip"><rect x="28" y="41" width="72" height="50" rx="6"/></clipPath>
+</defs>
+<line x1="8" y1="97" x2="8" y2="112" stroke="#5FC795" stroke-width="1.6" stroke-linecap="round"/>
+<rect x="4.8" y="101" width="6.4" height="7" rx="2.4" fill="url(#sgxray-mark-up)"/>
+<line x1="16.5" y1="97" x2="16.5" y2="108" stroke="#E2737A" stroke-width="1.6" stroke-linecap="round"/>
+<rect x="13.3" y="101" width="6.4" height="3" rx="2.4" fill="url(#sgxray-mark-down)"/>
+<line x1="25" y1="89" x2="25" y2="103" stroke="#5FC795" stroke-width="1.6" stroke-linecap="round"/>
+<rect x="21.8" y="93" width="6.4" height="6" rx="2.4" fill="url(#sgxray-mark-up)"/>
+<line x1="36" y1="82" x2="36" y2="108" stroke="#5FC795" stroke-width="1.6" stroke-linecap="round"/>
+<rect x="32.8" y="86" width="6.4" height="18" rx="2.4" fill="url(#sgxray-mark-up)"/>
+<line x1="47" y1="82" x2="47" y2="93.5" stroke="#E2737A" stroke-width="1.6" stroke-linecap="round"/>
+<rect x="43.8" y="86" width="6.4" height="3.5" rx="2.4" fill="url(#sgxray-mark-down)"/>
+<line x1="58" y1="71" x2="58" y2="93.5" stroke="#5FC795" stroke-width="1.6" stroke-linecap="round"/>
+<rect x="54.8" y="75" width="6.4" height="14.5" rx="2.4" fill="url(#sgxray-mark-up)"/>
+<line x1="69" y1="71" x2="69" y2="83" stroke="#E2737A" stroke-width="1.6" stroke-linecap="round"/>
+<rect x="65.8" y="75" width="6.4" height="4" rx="2.4" fill="url(#sgxray-mark-down)"/>
+<line x1="80" y1="59" x2="80" y2="83" stroke="#5FC795" stroke-width="1.6" stroke-linecap="round"/>
+<rect x="76.8" y="63" width="6.4" height="16" rx="2.4" fill="url(#sgxray-mark-up)"/>
+<line x1="91" y1="28" x2="91" y2="64" stroke="#5FC795" stroke-width="1.6" stroke-linecap="round"/>
+<rect x="87.8" y="32" width="6.4" height="28" rx="2.4" fill="url(#sgxray-mark-up)"/>
+<line x1="103.5" y1="27" x2="103.5" y2="44" stroke="#5FC795" stroke-width="1.6" stroke-linecap="round"/>
+<rect x="100.3" y="31" width="6.4" height="9" rx="2.4" fill="url(#sgxray-mark-up)"/>
+<line x1="112" y1="20" x2="112" y2="35" stroke="#5FC795" stroke-width="1.6" stroke-linecap="round"/>
+<rect x="108.8" y="24" width="6.4" height="7" rx="2.4" fill="url(#sgxray-mark-up)"/>
+<line x1="121" y1="8" x2="121" y2="28" stroke="#5FC795" stroke-width="1.6" stroke-linecap="round"/>
+<rect x="117.8" y="12" width="6.4" height="12" rx="2.4" fill="url(#sgxray-mark-up)"/>
+<rect x="24" y="37" width="80" height="58" rx="9" fill="url(#sgxray-mark-frame)"/>
+<path d="M33 38.2 H95" stroke="#7A8598" stroke-width="1" stroke-linecap="round" opacity="0.7"/>
+<rect x="28" y="41" width="72" height="50" rx="6" fill="url(#sgxray-mark-screen)"/>
+<g clip-path="url(#sgxray-mark-clip)">
+<line x1="28" y1="53" x2="100" y2="53" stroke="#5FA7B0" stroke-width="0.6" opacity="0.22"/>
+<line x1="28" y1="66" x2="100" y2="66" stroke="#5FA7B0" stroke-width="0.6" opacity="0.22"/>
+<line x1="28" y1="79" x2="100" y2="79" stroke="#5FA7B0" stroke-width="0.6" opacity="0.22"/>
+<line x1="8" y1="96.5" x2="8" y2="112.5" stroke="#EEF7F4" stroke-width="1.6" stroke-linecap="round" opacity="0.16"/>
+<rect x="3.5" y="101" width="9" height="7" rx="2.4" fill="#EEF7F4" opacity="0.16"/>
+<line x1="8" y1="96.5" x2="8" y2="112.5" stroke="#EEF7F4" stroke-width="1.6" stroke-linecap="round"/>
+<rect x="5" y="101" width="6" height="7" rx="2.31" fill="#EEF7F4"/>
+<line x1="16.5" y1="96.5" x2="16.5" y2="108.5" stroke="#AFC3C1" stroke-width="1.6" stroke-linecap="round" opacity="0.16"/>
+<rect x="12" y="101" width="9" height="3" rx="2.4" fill="#AFC3C1" opacity="0.16"/>
+<line x1="16.5" y1="96.5" x2="16.5" y2="108.5" stroke="#AFC3C1" stroke-width="1.6" stroke-linecap="round"/>
+<rect x="13.5" y="101" width="6" height="3" rx="2.31" fill="#AFC3C1"/>
+<line x1="25" y1="88.5" x2="25" y2="103.5" stroke="#EEF7F4" stroke-width="1.6" stroke-linecap="round" opacity="0.16"/>
+<rect x="20.5" y="93" width="9" height="6" rx="2.4" fill="#EEF7F4" opacity="0.16"/>
+<line x1="25" y1="88.5" x2="25" y2="103.5" stroke="#EEF7F4" stroke-width="1.6" stroke-linecap="round"/>
+<rect x="22" y="93" width="6" height="6" rx="2.31" fill="#EEF7F4"/>
+<line x1="36" y1="81.5" x2="36" y2="108.5" stroke="#EEF7F4" stroke-width="1.6" stroke-linecap="round" opacity="0.16"/>
+<rect x="31.5" y="86" width="9" height="18" rx="2.4" fill="#EEF7F4" opacity="0.16"/>
+<line x1="36" y1="81.5" x2="36" y2="108.5" stroke="#EEF7F4" stroke-width="1.6" stroke-linecap="round"/>
+<rect x="33" y="86" width="6" height="18" rx="2.31" fill="#EEF7F4"/>
+<line x1="47" y1="81.5" x2="47" y2="94" stroke="#AFC3C1" stroke-width="1.6" stroke-linecap="round" opacity="0.16"/>
+<rect x="42.5" y="86" width="9" height="3.5" rx="2.4" fill="#AFC3C1" opacity="0.16"/>
+<line x1="47" y1="81.5" x2="47" y2="94" stroke="#AFC3C1" stroke-width="1.6" stroke-linecap="round"/>
+<rect x="44" y="86" width="6" height="3.5" rx="2.31" fill="#AFC3C1"/>
+<line x1="58" y1="70.5" x2="58" y2="94" stroke="#EEF7F4" stroke-width="1.6" stroke-linecap="round" opacity="0.16"/>
+<rect x="53.5" y="75" width="9" height="14.5" rx="2.4" fill="#EEF7F4" opacity="0.16"/>
+<line x1="58" y1="70.5" x2="58" y2="94" stroke="#EEF7F4" stroke-width="1.6" stroke-linecap="round"/>
+<rect x="55" y="75" width="6" height="14.5" rx="2.31" fill="#EEF7F4"/>
+<line x1="69" y1="70.5" x2="69" y2="83.5" stroke="#AFC3C1" stroke-width="1.6" stroke-linecap="round" opacity="0.16"/>
+<rect x="64.5" y="75" width="9" height="4" rx="2.4" fill="#AFC3C1" opacity="0.16"/>
+<line x1="69" y1="70.5" x2="69" y2="83.5" stroke="#AFC3C1" stroke-width="1.6" stroke-linecap="round"/>
+<rect x="66" y="75" width="6" height="4" rx="2.31" fill="#AFC3C1"/>
+<line x1="80" y1="58.5" x2="80" y2="83.5" stroke="#EEF7F4" stroke-width="1.6" stroke-linecap="round" opacity="0.16"/>
+<rect x="75.5" y="63" width="9" height="16" rx="2.4" fill="#EEF7F4" opacity="0.16"/>
+<line x1="80" y1="58.5" x2="80" y2="83.5" stroke="#EEF7F4" stroke-width="1.6" stroke-linecap="round"/>
+<rect x="77" y="63" width="6" height="16" rx="2.31" fill="#EEF7F4"/>
+<line x1="91" y1="27.5" x2="91" y2="64.5" stroke="#EEF7F4" stroke-width="1.6" stroke-linecap="round" opacity="0.16"/>
+<rect x="86.5" y="32" width="9" height="28" rx="2.4" fill="#EEF7F4" opacity="0.16"/>
+<line x1="91" y1="27.5" x2="91" y2="64.5" stroke="#EEF7F4" stroke-width="1.6" stroke-linecap="round"/>
+<rect x="88" y="32" width="6" height="28" rx="2.31" fill="#EEF7F4"/>
+<line x1="103.5" y1="26.5" x2="103.5" y2="44.5" stroke="#EEF7F4" stroke-width="1.6" stroke-linecap="round" opacity="0.16"/>
+<rect x="99" y="31" width="9" height="9" rx="2.4" fill="#EEF7F4" opacity="0.16"/>
+<line x1="103.5" y1="26.5" x2="103.5" y2="44.5" stroke="#EEF7F4" stroke-width="1.6" stroke-linecap="round"/>
+<rect x="100.5" y="31" width="6" height="9" rx="2.31" fill="#EEF7F4"/>
+<line x1="112" y1="19.5" x2="112" y2="35.5" stroke="#EEF7F4" stroke-width="1.6" stroke-linecap="round" opacity="0.16"/>
+<rect x="107.5" y="24" width="9" height="7" rx="2.4" fill="#EEF7F4" opacity="0.16"/>
+<line x1="112" y1="19.5" x2="112" y2="35.5" stroke="#EEF7F4" stroke-width="1.6" stroke-linecap="round"/>
+<rect x="109" y="24" width="6" height="7" rx="2.31" fill="#EEF7F4"/>
+<line x1="121" y1="7.5" x2="121" y2="28.5" stroke="#EEF7F4" stroke-width="1.6" stroke-linecap="round" opacity="0.16"/>
+<rect x="116.5" y="12" width="9" height="12" rx="2.4" fill="#EEF7F4" opacity="0.16"/>
+<line x1="121" y1="7.5" x2="121" y2="28.5" stroke="#EEF7F4" stroke-width="1.6" stroke-linecap="round"/>
+<rect x="118" y="12" width="6" height="12" rx="2.31" fill="#EEF7F4"/>
+<path d="M33 53 V46 H35.6 Q37.6 46 37.6 47.9 Q37.6 49.8 35.6 49.8 H33 M35.3 49.8 L37.6 53" fill="none" stroke="#EEF7F4" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>
+</g>
+<path d="M32 43 H96 Q90 53 46 55 Q34 56 32 43 Z" fill="#FFFFFF" opacity="0.05"/>
+<rect x="40" y="34" width="11" height="7.5" rx="1.6" fill="url(#sgxray-mark-clip-metal)"/>
+<line x1="42.2" y1="38.8" x2="48.8" y2="38.8" stroke="#2B323F" stroke-width="0.8" stroke-linecap="round"/>
+<rect x="68" y="34" width="11" height="7.5" rx="1.6" fill="url(#sgxray-mark-clip-metal)"/>
+<line x1="70.2" y1="38.8" x2="76.8" y2="38.8" stroke="#2B323F" stroke-width="0.8" stroke-linecap="round"/>
+</svg>

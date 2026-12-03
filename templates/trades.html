@@ -20,6 +20,7 @@
   {% if prices_later %}<p class="form-note" role="status">Prices for that stock couldn't be downloaded just now. The trade is saved; its prices will appear after the next price update.</p>{% endif %}
   {% if prices_tonight %}<p class="form-note" role="status">That trade is dated today. Its first closing price comes after SGX closes, at about 5:45pm, so your portfolio's worth shows as waiting until then.</p>{% endif %}
   {% if deleted %}<p class="form-ok" role="status">Trade deleted.</p>{% endif %}
+  {% if statement_added and not statement_problems %}<p class="form-ok" role="status">{{ statement_added }} trade{{ "s" if statement_added != 1 }} added from your statement. <a href="{{ url_for('portfolio') }}">See your portfolio</a></p>{% endif %}
   {% if added %}<p class="form-ok" role="status">{{ added.name }} ({{ added.ticker }}) is in the list now, and picked below. Fill in the rest of the trade.</p>{% endif %}
   {% if existing_saved %}<p class="form-ok" role="status">Added as a stock you already own. Its returns and the STI comparison are {{ term("approx", "approximate") }} until you add the real trades from your contract notes; then delete this one.</p>{% endif %}
   {% if note_flash == "saved" %}<p class="form-ok" role="status">Note saved.</p>
@@ -65,6 +66,52 @@
       {% if not er.broker %}<p class="muted">The sender isn't one SGXray knows yet (Tiger, moomoo or Webull), so it used its general reader. Check every number.</p>{% endif %}
     </div>
     {% endif %}
+    {#- Upload a statement (w415): moomoo first. Read in memory, never kept; the SGX trades found are listed to tick. -#}
+    <details class="lookup email-upload" id="statement"{% if statement_error or statement or statement_problems %} open{% endif %}>
+      <summary>Add trades from a statement (moomoo)</summary>
+      <p class="muted">Download your monthly or daily statement from the moomoo app as a PDF and upload it, or copy its text and paste it in. SGXray reads only the trades, lists the SGX ones for you to check, and saves nothing until you press Add. The statement is read once and never kept. <span class="optional">Early: built from one statement, so check each trade.</span></p>
+      <form method="post" action="{{ url_for('trade_statement') }}#statement" enctype="multipart/form-data" class="lookup-form">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <label for="statement-file">Statement PDF <span class="optional">up to 2 MB</span></label>
+        <div class="lookup-row">
+          <input id="statement-file" name="statement" type="file" accept=".pdf,application/pdf">
+          <button class="btn btn-ghost" type="submit">Read it</button>
+        </div>
+        <label for="statement-text">Or paste its text</label>
+        <textarea id="statement-text" name="statement_text" rows="3" maxlength="300000" spellcheck="false"></textarea>
+        {% if statement_error %}<p class="form-error" role="alert">{{ statement_error }}</p>{% endif %}
+      </form>
+      {% if statement_problems %}
+      <div class="form-error" role="alert"><p>{{ statement_added or 0 }} added. These couldn't be added:</p><ul>{% for p in statement_problems %}<li>{{ p }}</li>{% endfor %}</ul></div>
+      {% endif %}
+      {% if statement %}
+      <form method="post" action="{{ url_for('trade_statement_add') }}" class="statement-found">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="n" value="{{ statement.trades|length }}">
+        {% if statement.trades %}
+        <p class="form-ok" role="status"><b>Waiting for you to confirm.</b> {{ statement.trades|length }} SGX trade{{ "s" if statement.trades|length != 1 }} found. Untick any you don't want, then press Add.</p>
+        <ul class="statement-list">
+          {% for t in statement.trades %}{% set v = t.values %}{% set i = loop.index0 %}
+          <li>
+            <label><input type="checkbox" name="pick-{{ i }}" value="1"{% if t.known and not statement_same[i] %} checked{% endif %}{% if not t.known %} disabled{% endif %}>
+              <span><b>{{ "Bought" if v.side == "BUY" else "Sold" }} {{ "{:,}".format(v.quantity|int) }} {{ t.symbol }}</b> {{ t.name }} · {{ t.when }} · ${{ v.price }} a share · fees ${{ v.fees }}</span></label>
+            {% for k in ("ticker", "side", "date", "quantity", "price", "fees", "note") %}<input type="hidden" name="t-{{ i }}-{{ k }}" value="{{ v[k] }}">{% endfor %}
+            {% if statement_same[i] %}<p class="form-note">You already have this trade, so it's unticked.</p>{% endif %}
+            {% for n in t.notes %}<p class="form-note">{{ n }}</p>{% endfor %}
+          </li>
+          {% endfor %}
+        </ul>
+        <button class="btn btn-ghost" type="submit">Add the ticked trades</button>
+        {% else %}
+        <p class="form-note">No SGX trades in this statement.</p>
+        {% endif %}
+        {% if statement.set_aside %}
+        <p class="muted">Set aside ({{ statement.set_aside|length }}):</p>
+        <ul class="statement-aside">{% for what, why in statement.set_aside %}<li>{{ what }}: {{ why }}.</li>{% endfor %}</ul>
+        {% endif %}
+      </form>
+      {% endif %}
+    </details>
     {{ problems_box(problems) }}
     {{ trade_form(url_for('trades_page'), values, tickers, "Save trade") }}
 
