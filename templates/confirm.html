@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_lightbox.html" import lightbox %}
+{#- "Confirm your email" (w420): opened from the link in the sign-up email. Nothing happens on opening it (some email
+    apps open links to scan them); the person chooses with a button. -#}
+{% block title %}{{ "Link expired" if expired else ("Remove this account?" if removing else "Confirm your email") }} · SGXray{% endblock %}
+{% block content %}
+<div class="page wrap lightbox-page">
+  {% if expired %}
+  {% call lightbox("unidentified", "Expired", shape="flat") %}
+    <h1>That link has expired</h1>
+    <p class="film-lede">Confirmation links work for {{ hours }} hours, and only until the email is confirmed. Sending a new one also turns off the old one.</p>
+    <p class="film-foot">{% if current_user %}<a href="{{ url_for('portfolio') }}">Back to your portfolio</a>, where you can send a new link.{% else %}<a href="{{ url_for('login') }}">Log in</a> to send a new link.{% endif %}</p>
+  {% endcall %}
+  {% elif removing %}
+  {% call lightbox(email, "Details", shape="fade") %}
+    <h1>Remove this account?</h1>
+    <p class="muted">Someone made an SGXray account with {{ email }}. If it wasn't you, remove it: the account and anything in it are deleted for good, and your email is free to use. Nothing else happens, and you won't hear from SGXray again.</p>
+    <form method="post" action="{{ url_for('confirm_remove') }}" class="auth-form">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <button class="btn btn-ghost" type="submit">Remove this account</button>
+    </form>
+    <p class="film-foot"><a href="{{ url_for('confirm_page') }}">It was me after all</a></p>
+  {% endcall %}
+  {% else %}
+  {% call lightbox(email, "Details", shape="pulse") %}
+    <h1>Confirm your email</h1>
+    <p class="film-lede">Is {{ email }} yours, and did you make this SGXray account?</p>
+    <form method="post" action="{{ url_for('confirm_page') }}" class="auth-form">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <button class="btn btn-ghost" type="submit">Yes, confirm my email</button>
+    </form>
+    <p class="film-foot"><a href="{{ url_for('confirm_page', remove=1) }}">I didn't sign up</a></p>
+  {% endcall %}
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/lightbox.js') }}" defer></script>{% endblock %}

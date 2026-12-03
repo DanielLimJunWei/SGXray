@@ -81,6 +81,10 @@ def create_app(db_path=None):
         TICKER_LOOKUP=lookup.yahoo_info,              # the same for looking up a new SGX code
         SEND_EMAIL=mailer.send,                       # tests swap in a fake inbox
         EMAIL_IN_BACKGROUND=True,                     # so a real account doesn't answer slower than a made-up one
+        # w420: ask new accounts to confirm their email, only when emails can actually go out (an email service, or
+        # the dev outbox on your own computer). On the live site before the email service, it's off: no reminder,
+        # and no unconfirmed account is ever cleaned up, since nobody could have confirmed.
+        CONFIRM_EMAILS=mailer.configured() or not mailer.live(),
     )
     # Behind a hosting proxy (Render), every request arrives FROM the proxy, so without this every visitor would
     # share one network address: 20 wrong logins by anyone would lock everyone out, and 5 sign-ups an hour would
@@ -95,6 +99,8 @@ def create_app(db_path=None):
     conn = db.get_connection(db_path)       # make sure the tables exist once, at start-up
     db.init_db(conn)
     db.prune(conn)                          # and delete what's past its keep-by date
+    if app.config["CONFIRM_EMAILS"]:
+        db.prune_unconfirmed(conn)          # empty accounts never confirmed in a week: bots and mistyped emails
     conn.close()
 
     _add_filters(app)
@@ -107,10 +113,22 @@ def create_app(db_path=None):
     app.context_processor(_lesson_spot)             # "See it in the demo" from a lesson: the highlight and its panel
     app.context_processor(lambda: {"current_user": g.get("user"), "csrf_token": _csrf_token,
                                    "csp_nonce": g.get("csp_nonce", ""), "today": sgtime.today().isoformat(),
-                                   "minutes": auth.RESET_MINUTES, "price_source": PRICE_SOURCE})
+                                   "minutes": auth.RESET_MINUTES, "price_source": PRICE_SOURCE,
+                                   "news_on": news.is_on(), "confirm_due": _confirm_due()})
 
     if updater.enabled():
         updater.start(db_path)          # new closing prices arrive by themselves after about 5:45pm (w410)
+
+    @app.get("/healthz")
+    def healthz():
+        """For Render: "ok" if the app is running and can reach its database, else 503, so a broken new version is
+        never switched to and a stuck one is restarted. Says nothing else: no versions, counts or settings."""
+        try:
+            get_db().execute("SELECT 1").fetchone()
+        except Exception:                                   # noqa: BLE001  any database failure is "not healthy"
+            current_app.logger.exception("health check: database unreachable")
+            return "database unreachable", 503, {"Content-Type": "text/plain; charset=utf-8"}
+        return "ok", 200, {"Content-Type": "text/plain; charset=utf-8"}
 
     @app.get("/prices/latest")
     def prices_latest():
@@ -210,7 +228,7 @@ def create_app(db_path=None):
                 for t, n in news.most_mentioned(todays or items)]
         return render_template("news.html", feed=groups[show], show=show, tabs=tabs,
                                counts={k: len(v) for k, v in groups.items()}, owned=owned,
-                               most=most, most_today=bool(todays), since=news.window_words(),
+                               most=most, most_today=bool(todays), since=news.window_words(), news_on=news.is_on(),
                                checked=news.last_checked(conn))
 
     # ---------- Practice portfolio (w320) ----------
@@ -708,8 +726,66 @@ def create_app(db_path=None):
         except db.IntegrityError:                 # the same email signed up a split second earlier
             return render_template("signup.html", error=taken, email=email), 422
         db.log_security_event(conn, "signup", uid, request.remote_addr)
+        _send_confirmation(conn, uid, email)
         _start_session(db.get_user(conn, uid))
         return redirect(url_for("portfolio"))
+
+    # ---------- Confirm your email (w420) ----------
+    # You can use SGXray straight away; a reminder shows until you open the link in the sign-up email and press
+    # "Yes, confirm my email". The same link lets someone whose email was used without asking remove the account,
+    # only while it's unconfirmed. Like reset links, opening it does nothing by itself: its secret moves into this
+    # browser's session and out of the address bar, and a button does the rest.
+
+    @app.get("/confirm/<token>")
+    def confirm_link(token):
+        session["confirm_token"] = token[:100]
+        return redirect(url_for("confirm_page"))
+
+    @app.route("/confirm", methods=["GET", "POST"])
+    def confirm_page():
+        conn, token = get_db(), session.get("confirm_token")
+        user = db.email_confirmation_user(conn, token) if token else None
+        if user is None:
+            session.pop("confirm_token", None)
+            return render_template("confirm.html", expired=True, hours=db.CONFIRM_HOURS), 410
+        if request.method == "GET":
+            return render_template("confirm.html", email=user["email"], removing=request.args.get("remove") == "1")
+        if not db.confirm_email(conn, token):
+            session.pop("confirm_token", None)
+            return render_template("confirm.html", expired=True, hours=db.CONFIRM_HOURS), 410
+        session.pop("confirm_token", None)
+        db.log_security_event(conn, "email_confirmed", user["id"], request.remote_addr)
+        if g.get("user") and g.user["id"] == user["id"]:
+            return redirect(url_for("portfolio", confirmed=1))
+        session["email_confirmed"] = True
+        return redirect(url_for("login"))
+
+    @app.post("/confirm/remove")
+    def confirm_remove():
+        conn, token = get_db(), session.get("confirm_token")
+        uid = db.remove_unconfirmed(conn, token) if token else None
+        session.pop("confirm_token", None)
+        if uid is None:
+            return render_template("confirm.html", expired=True, hours=db.CONFIRM_HOURS), 410
+        db.log_security_event(conn, "account_removed_unconfirmed", None, request.remote_addr)
+        if g.get("user") and g.user["id"] == uid:
+            session.clear()                             # it was this browser's own account: it's gone now
+        return render_template("confirm_removed.html")
+
+    @app.post("/confirm/resend")
+    @login_required
+    def confirm_resend():
+        conn, uid = get_db(), g.user["id"]
+        back = auth.safe_next(request.form.get("next"))
+        if g.user["email_confirmed_at"]:
+            return redirect(back)
+        key = f"confirm:{uid}"
+        if auth.limited(conn, key, CONFIRMS_PER_HOUR, 60):
+            session["confirm_flash"] = "wait"
+            return redirect(back)
+        auth.count(conn, key)
+        session["confirm_flash"] = "sent" if _send_confirmation(conn, uid, g.user["email"]) else "failed"
+        return redirect(back)
 
     @app.route("/login", methods=["GET", "POST"])
     def login():
@@ -725,6 +801,7 @@ def create_app(db_path=None):
             if not state["until"]:
                 session.pop("lock_email", None)
             return render_template("login.html", next=next_url, reset_done=session.pop("password_reset", False),
+                                   email_confirmed=session.pop("email_confirmed", False),
                                    lock=_lock(state, fresh=False), tries=auth.MAX_ATTEMPTS,
                                    email=locked_email if state["until"] else None)
         email = request.form.get("email", "").strip().lower()[:254]
@@ -1216,6 +1293,7 @@ def _load_user_and_check_csrf():
     _rate_limit()
 
 
+CONFIRMS_PER_HOUR = 3       # "Send the link again": a few, in case one lands in spam
 EMAILS_PER_HOUR = 30        # trade emails read per person per hour: far more than anyone forwards
 
 
@@ -1228,7 +1306,7 @@ CHANGE_ENDPOINTS = {"trades_page", "add_existing", "edit_trade", "delete_trade",
 def _rate_limit():
     """Page views per minute (per person, or per network address when logged out) and saved changes per hour per
     person: see src/ratelimit.py. Static files and the live-prices check don't count."""
-    if request.endpoint in ("static", "prices_latest"):
+    if request.endpoint in ("static", "prices_latest", "healthz"):
         return
     user = g.get("user")
     who = f"user:{user['id']}" if user else f"ip:{request.remote_addr or '?'}"
@@ -1336,6 +1414,42 @@ def _email_later(to, subject, text):
         threading.Thread(target=send, args=(to, subject, text), daemon=True).start()
     else:
         send(to, subject, text)
+
+
+def _send_confirmation(conn, uid, email):
+    """Emails a new "confirm your email" link (w420). False if it couldn't be: confirmation is off, or the site's
+    own address isn't set, so a link can't be built safely."""
+    if not current_app.config["CONFIRM_EMAILS"]:
+        return False
+    base = _site_address()
+    if base is None:
+        db.log_security_event(conn, "confirm_not_sent", uid, request.remote_addr)
+        return False
+    token = db.create_email_confirmation(conn, uid)
+    db.log_security_event(conn, "confirm_sent", uid, request.remote_addr)     # never the link itself
+    _email_later(email, "Confirm your SGXray email", _confirm_email(base + "/confirm/" + token))
+    return True
+
+
+def _confirm_email(link):
+    return (f"Welcome to SGXray. To confirm this is your email, open this link within {db.CONFIRM_HOURS} hours and "
+            f"press \"Yes, confirm my email\":\n\n"
+            f"{link}\n\n"
+            f"Didn't sign up? Someone may have typed your email by mistake. Open the same link and choose \"I didn't "
+            f"sign up\" to remove the account, or ignore this email: an empty account that's never confirmed is "
+            f"deleted after {db.UNCONFIRMED_DAYS} days.\n\n"
+            f"SGXray")
+
+
+def _confirm_due():
+    """The reminder at the top of the page: for a logged-in account whose email isn't confirmed yet, while
+    confirmation is on. With the result of "Send the link again", shown once."""
+    user = g.get("user")
+    if not user or user["email_confirmed_at"] or not current_app.config["CONFIRM_EMAILS"]:
+        return None
+    if request.endpoint in ("confirm_page", "confirm_link", "confirm_remove"):
+        return None                                     # the confirm page itself already says it
+    return {"email": user["email"], "flash": session.pop("confirm_flash", None)}
 
 
 def _reset_email(link):

@@ -182,6 +182,8 @@ NEWS_EVERY = timedelta(hours=3)
 def news_once(conn, now=None, update=None):
     """Fetches headlines if the last try was 3 hours ago or more. Returns "not due", "updated" or "failed"."""
     import news
+    if update is None and not news.is_on():
+        return "not due"                            # no publisher allowed yet: nothing to fetch
     now = now or singapore_now()
     conn.execute(JOB_SQL)
     with conn:

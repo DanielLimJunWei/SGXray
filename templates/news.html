@@ -30,7 +30,9 @@
       {% else %}
       <div class="panel empty feed-empty-box">
       {{ empty_trace() }}
-      {% if show == "mine" and not current_user %}
+      {% if not news_on %}
+      <p class="muted feed-empty">Market today is switched off for now, while SGXray confirms with each newsroom that it may show their headlines. Your portfolio, the X-ray and the lessons all work as normal.</p>
+      {% elif show == "mine" and not current_user %}
       <p class="muted feed-empty"><a href="{{ url_for('login') }}">Log in</a> and the stories about the stocks you hold show here. No account yet? <a href="{{ url_for('signup') }}">Create one</a>, or <a href="{{ url_for('demo') }}">try the demo</a> first.</p>
       {% elif show == "mine" and not owned %}
       <p class="muted feed-empty">You don't hold any stocks yet, so there's nothing to match. <a href="{{ url_for('trades_page') }}">Add your trades</a> and the stories about them show here.</p>

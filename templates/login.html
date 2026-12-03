@@ -6,6 +6,7 @@
   {% call lightbox("unidentified", "Check-up due", state=("burst" if lock and lock.fresh else ("off" if lock else ""))) %}
     <h1>Log in to see your own</h1>
     <p class="film-lede">This is the demo portfolio. Log in to X-ray yours.</p>
+    {% if email_confirmed %}<p class="form-ok" role="status">Email confirmed. Log in to carry on.</p>{% endif %}
     {% if reset_done %}<p class="form-ok" role="status">Password reset. Every device has been logged out, so log in with your new password.</p>{% endif %}
     {#- Too many wrong passwords: the form pauses, with a countdown (static/js/lightbox.js re-opens it at 0:00). -#}
     {% if lock %}

@@ -76,6 +76,15 @@ CREATE TABLE IF NOT EXISTS password_resets (
 );
 CREATE INDEX IF NOT EXISTS password_resets_user ON password_resets (user_id);
 
+-- "Confirm your email" links (w420), kept like reset links: only a SHA-256 hash of the secret, one per user, expiring.
+CREATE TABLE IF NOT EXISTS email_confirmations (
+    token_hash TEXT PRIMARY KEY,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL DEFAULT {NOW_T},
+    expires_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS email_confirmations_user ON email_confirmations (user_id);
+
 -- Security events (sign-ups, logins, failed logins, password changes). NEVER passwords or tokens.
 CREATE TABLE IF NOT EXISTS security_log (
     id      {ID},
@@ -470,11 +479,21 @@ MIGRATIONS = [
 ]
 
 
+def _email_confirmed(conn):
+    """w420: when each account's email was confirmed (NULL = not yet). Added once; every account that existed
+    before then counts as confirmed, so nobody is asked again for an address they've been using."""
+    if "email_confirmed_at" in columns(conn, "users"):
+        return
+    conn.execute("ALTER TABLE users ADD COLUMN email_confirmed_at TEXT")
+    conn.execute("UPDATE users SET email_confirmed_at = created_at")
+
+
 def _migrate(conn):
     for table, column, sql in MIGRATIONS:
         if column not in columns(conn, table):
             conn.execute(re.sub(r"\bREAL\b", "DOUBLE PRECISION", sql) if is_postgres(conn) else sql)
     _goal_kinds(conn)
+    _email_confirmed(conn)
 
 
 def _goal_kinds(conn):
@@ -526,7 +545,8 @@ def get_user_by_email(conn, email):
 def get_user(conn, user_id):
     """The user's row by id (for the logged-in session), or None."""
     return conn.execute(
-        "SELECT id, email, password_hash, created_at, session_version FROM users WHERE id = ?", (user_id,)
+        "SELECT id, email, password_hash, created_at, session_version, email_confirmed_at FROM users WHERE id = ?",
+        (user_id,)
     ).fetchone()
 
 
@@ -591,7 +611,7 @@ def session_user(conn, sid):
     if not sid:
         return None
     row = conn.execute(
-        """SELECT u.id, u.email, u.password_hash, u.created_at, u.session_version
+        """SELECT u.id, u.email, u.password_hash, u.created_at, u.session_version, u.email_confirmed_at
            FROM sessions s JOIN users u ON u.id = s.user_id
            WHERE s.id_hash = ? AND s.created_at >= ?""",
         (_sid_hash(sid), utc_text(days=-SESSION_DAYS)),
@@ -655,11 +675,72 @@ def use_password_reset(conn, token, user_id, password_hash):
     return True
 
 
+CONFIRM_HOURS = 24            # a "confirm your email" link works this long
+UNCONFIRMED_DAYS = 7          # an unconfirmed account with nothing in it is deleted after this
+
+
+def create_email_confirmation(conn, user_id, hours=CONFIRM_HOURS):
+    """A new confirmation link's secret (only its hash is stored). An older link for the same user stops working."""
+    import secrets
+    token = secrets.token_urlsafe(32)
+    with conn:
+        conn.execute("DELETE FROM email_confirmations WHERE user_id = ?", (user_id,))
+        conn.execute("INSERT INTO email_confirmations (token_hash, user_id, expires_at) VALUES (?, ?, ?)",
+                     (_sid_hash(token), user_id, utc_text(hours=int(hours))))
+    return token
+
+
+def email_confirmation_user(conn, token):
+    """The still-unconfirmed account a link belongs to, if the link is unexpired; else None."""
+    return conn.execute(
+        """SELECT u.id, u.email, u.created_at FROM email_confirmations c JOIN users u ON u.id = c.user_id
+           WHERE c.token_hash = ? AND c.expires_at > ? AND u.email_confirmed_at IS NULL""",
+        (_sid_hash(token or ""), utc_text())).fetchone()
+
+
+def confirm_email(conn, token):
+    """Marks the email confirmed and uses the link up, in one step. True if it worked."""
+    user = email_confirmation_user(conn, token)
+    if user is None:
+        return False
+    with conn:
+        done = conn.execute("UPDATE users SET email_confirmed_at = ? WHERE id = ? AND email_confirmed_at IS NULL",
+                            (utc_text().replace("T", " "), user["id"])).rowcount
+        conn.execute("DELETE FROM email_confirmations WHERE user_id = ?", (user["id"],))
+    return done == 1
+
+
+def remove_unconfirmed(conn, token):
+    """"I didn't sign up": deletes the account the link belongs to, only while it's unconfirmed. Its id, or None."""
+    user = email_confirmation_user(conn, token)
+    if user is None:
+        return None
+    return user["id"] if delete_user(conn, user["id"]) else None
+
+
+def prune_unconfirmed(conn, days=UNCONFIRMED_DAYS):
+    """Deletes accounts never confirmed after `days` that have nothing in them: no trades, monthly plans or goals,
+    and no practice trades. These are bot sign-ups or mistyped emails. An unconfirmed account in use is kept.
+    Never the no-login demo account. Returns how many were deleted."""
+    cutoff = utc_text(days=-int(days)).replace("T", " ")          # users.created_at is "YYYY-MM-DD HH:MM:SS"
+    rows = conn.execute(
+        """SELECT u.id FROM users u
+           WHERE u.practice_of IS NULL AND u.email_confirmed_at IS NULL AND u.created_at < ?
+             AND u.password_hash NOT LIKE '!%'
+             AND NOT EXISTS (SELECT 1 FROM trades t WHERE t.user_id = u.id)
+             AND NOT EXISTS (SELECT 1 FROM plans p WHERE p.user_id = u.id)
+             AND NOT EXISTS (SELECT 1 FROM goals g WHERE g.user_id = u.id)
+             AND NOT EXISTS (SELECT 1 FROM users tw JOIN trades pt ON pt.user_id = tw.id WHERE tw.practice_of = u.id)""",
+        (cutoff,)).fetchall()
+    return sum(bool(delete_user(conn, r["id"])) for r in rows)
+
+
 def prune(conn):
     """Deletes what SGXray no longer needs: expired sessions, old failed-login counts, old security
-    events, feedback over a year old, and reset links a day after they expire."""
+    events, feedback over a year old, and reset and confirmation links a day after they expire."""
     with conn:
         conn.execute("DELETE FROM password_resets WHERE expires_at < ?", (utc_text(days=-1),))
+        conn.execute("DELETE FROM email_confirmations WHERE expires_at < ?", (utc_text(days=-1),))
         conn.execute("DELETE FROM sessions WHERE created_at < ?", (utc_text(days=-SESSION_DAYS),))
         conn.execute("DELETE FROM login_attempts WHERE attempted_at < ?", (utc_text(days=-ATTEMPT_DAYS),))
         conn.execute("DELETE FROM security_log WHERE at < ?", (utc_text(days=-SECURITY_LOG_DAYS),))
@@ -867,7 +948,7 @@ def lessons_read(conn, user_id):
 def export_data(conn, user_id):
     """Everything SGXray keeps about one person, as plain lists and dicts (for "Download my data"). Never a
     password hash, session or reset secret: those are hashes of secrets, useless to the person and risky to hand out."""
-    user = conn.execute("SELECT email, created_at FROM users WHERE id = ?", (user_id,)).fetchone()
+    user = conn.execute("SELECT email, created_at, email_confirmed_at FROM users WHERE id = ?", (user_id,)).fetchone()
     twin = conn.execute("SELECT id, fee_rate, fee_min FROM users WHERE practice_of = ?", (user_id,)).fetchone()
 
     def rows(sql, *args):
@@ -875,7 +956,8 @@ def export_data(conn, user_id):
     trade_sql = ("SELECT trade_date AS date, ticker, side, quantity, price, fees, note, approx AS approximate "
                  "FROM trades WHERE user_id = ? ORDER BY trade_date, id")
     return {
-        "account": {"email": user["email"], "joined_utc": user["created_at"]},
+        "account": {"email": user["email"], "joined_utc": user["created_at"],
+                    "email_confirmed_utc": user["email_confirmed_at"]},
         "trades": rows(trade_sql, user_id),
         "monthly_plans": rows("SELECT ticker, amount, day, start_month, end_month, fee_rate, fee_min FROM plans "
                               "WHERE user_id = ? ORDER BY id", user_id),

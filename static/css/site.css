@@ -1224,3 +1224,12 @@ details[open]::details-content { block-size: auto; }
 .reit-fill { fill: #9CC4FF; }
 .reit-fill.near { fill: #E3A35E; }
 .reit-limit { stroke: #E3A35E; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+
+/* ---------- Confirm your email (w420): a quiet reminder under the top bar until the email is confirmed ---------- */
+.confirm-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-6);
+  margin-top: calc(var(--space-24) + var(--space-2)); padding-block: var(--space-3); font-size: var(--text-sm);
+  color: var(--color-text-muted); border-bottom: 1px solid var(--color-line); }
+.confirm-bar p { margin: 0; max-width: none; }
+.confirm-bar b { color: var(--color-text); font-weight: 500; }
+.confirm-bar form { margin: 0; }
+.confirm-bar + .page, .confirm-bar + .page.lightbox-page { padding-top: var(--space-8); }   /* the bar took the top space */

@@ -777,3 +777,22 @@ A portfolio with nothing in it (yours, practice, or the demo before it's loaded)
 - Marketstack: its terms say nothing either way about display, or about SGX coverage. EODHD: SGX coverage doubtful;
   display by quote from US$399. FMP and Tiingo: display only by sales quote. SGX Data Direct licenses display
   directly; fees not published (data@sgx.com).
+
+## 3 Dec 2026: confirm your email (w420)
+- New accounts can use SGXray straight away. Sign-up emails a link (24 hours, works once); a slim reminder with
+  "Send the link again" (3 an hour) sits under the top bar until it's confirmed. Opening the link only shows a
+  page: "Yes, confirm my email" or "I didn't sign up", which removes the account after asking, and only while
+  it's unconfirmed. A confirmed account can't be removed by link; "Forgot your password?" still lets an email's
+  owner take an account back.
+- Unconfirmed accounts with nothing in them (no trades, plans, goals or practice trades) are deleted after 7 days
+  at start-up (`db.prune_unconfirmed`). An unconfirmed account in use is kept. Accounts from before 3 Dec count as
+  confirmed (the migration copies `created_at` into `email_confirmed_at`).
+- Off until emails can go out (`CONFIRM_EMAILS`: an email service, or the dev outbox on your own computer): on the
+  live site before w417 there's no reminder and no clean-up.
+- Waits for a confirmed email: forwarding broker emails (s21 step 4: it trusts your own address) and any email
+  SGXray sends later (alerts, s13). Nothing today needs it yet.
+
+## 3 Dec 2026: launch preparation
+- `docs/launch.md`: what blocks launch, the Render settings, deploy-day steps and how to roll back.
+- `/healthz` for Render's health check (answers only "ok"; not rate-limited). `SGXRAY_NEWS_SOURCES` limits Market
+  today to publishers who agreed; the live site starts with `none`, which also hides News from the top bar.

@@ -12,7 +12,7 @@ services:
     runtime: docker
     region: singapore
     plan: starter
-    healthCheckPath: /login          # Render only switches to a new version once this page answers
+    healthCheckPath: /healthz        # "ok" once the app runs and reaches its database; Render only switches then
     autoDeployTrigger: checksPass    # deploy a push only after GitHub's checks (.github/workflows/ci.yml) pass
     envVars:
       - key: DATABASE_URL            # Neon's connection address (Singapore). Typed into Render's dashboard.
@@ -25,3 +25,19 @@ services:
         value: "1"
       - key: WEB_CONCURRENCY         # two gunicorn workers fit in 512 MB
         value: "2"
+      - key: SGXRAY_BASE_URL         # the site's own address, for links in emails (e.g. https://sgxray.example)
+        sync: false
+      - key: SGXRAY_NEWS_SOURCES     # publishers that agreed in writing (w422), e.g. "CNA"; "none" until then
+        value: none
+      # Email (w417): typed into Render's dashboard once the email service is set up. Without SGXRAY_SMTP_HOST no
+      # email is sent, so password resets can't work on the live site until these are filled in.
+      - key: SGXRAY_SMTP_HOST
+        sync: false
+      - key: SGXRAY_SMTP_PORT
+        sync: false
+      - key: SGXRAY_SMTP_USER
+        sync: false
+      - key: SGXRAY_SMTP_PASSWORD
+        sync: false
+      - key: SGXRAY_MAIL_FROM        # e.g. "SGXray <no-reply@yourdomain>"
+        sync: false

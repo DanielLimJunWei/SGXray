@@ -216,7 +216,7 @@ def test_nothing_secret_is_written_to_the_security_log(app, db_path):
     login(c, password="a wrong password here")
     conn = db.get_connection(db_path)
     rows = [tuple(r) for r in conn.execute("SELECT * FROM security_log")]
-    assert [r[2] for r in rows] == ["signup", "logout", "login_failed"]
+    assert [r[2] for r in rows] == ["signup", "confirm_sent", "logout", "login_failed"]   # never the link itself
     assert not any(GOOD in str(r) or "a wrong password here" in str(r) for r in rows)
 
 

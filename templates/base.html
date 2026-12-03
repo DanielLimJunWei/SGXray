@@ -35,11 +35,11 @@
     <a class="nav-link" href="{{ url_for('portfolio') }}">Your portfolio</a>
     <a class="nav-link" href="{{ url_for('practice_page') }}">Practice</a>
     <a class="nav-link" href="{{ url_for('learn') }}">Learn</a>
-    <a class="nav-link" href="{{ url_for('market_today') }}">News</a>
+    {% if news_on %}<a class="nav-link" href="{{ url_for('market_today') }}">News</a>{% endif %}
     <a class="nav-link" href="{{ url_for('account') }}">Account</a>
     {% else %}
     <a class="nav-link" href="{{ url_for('learn') }}">Learn</a>
-    <a class="nav-link" href="{{ url_for('market_today') }}">News</a>
+    {% if news_on %}<a class="nav-link" href="{{ url_for('market_today') }}">News</a>{% endif %}
     <a class="nav-link" href="{{ url_for('login') }}">Log in</a>
     {#- Quiet here, so each page's own main button is the one thing that stands out; not shown on the demo itself. -#}
     {% if request.endpoint != "demo" %}<a class="btn btn-ghost" href="{{ url_for('demo') }}">Try the demo</a>{% endif %}
@@ -56,13 +56,13 @@
     <a href="{{ url_for('portfolio') }}"{% if here in ("portfolio", "trades_page", "edit_trade", "delete_trade") %} aria-current="page"{% endif %}>Your portfolio</a>
     <a href="{{ url_for('practice_page') }}"{% if here in ("practice_page", "practice_trades", "practice_reset") %} aria-current="page"{% endif %}>Practice</a>
     <a href="{{ url_for('learn') }}"{% if here in ("learn", "lesson", "ready") %} aria-current="page"{% endif %}>Learn</a>
-    <a href="{{ url_for('market_today') }}"{% if here == "market_today" %} aria-current="page"{% endif %}>News</a>
+    {% if news_on %}<a href="{{ url_for('market_today') }}"{% if here == "market_today" %} aria-current="page"{% endif %}>News</a>{% endif %}
     <a href="{{ url_for('demo') }}"{% if here == "demo" %} aria-current="page"{% endif %}>Demo</a>
     <a href="{{ url_for('account') }}"{% if here in ("account", "account_password") %} aria-current="page"{% endif %}>Account</a>
     {% else %}
     <a href="{{ url_for('demo') }}"{% if here == "demo" %} aria-current="page"{% endif %}>Demo</a>
     <a href="{{ url_for('learn') }}"{% if here in ("learn", "lesson", "ready") %} aria-current="page"{% endif %}>Learn</a>
-    <a href="{{ url_for('market_today') }}"{% if here == "market_today" %} aria-current="page"{% endif %}>News</a>
+    {% if news_on %}<a href="{{ url_for('market_today') }}"{% if here == "market_today" %} aria-current="page"{% endif %}>News</a>{% endif %}
     <a href="{{ url_for('login') }}"{% if here == "login" %} aria-current="page"{% endif %}>Log in</a>
     <a href="{{ url_for('signup') }}"{% if here == "signup" %} aria-current="page"{% endif %}>Create an account</a>
     {% endif %}
@@ -70,6 +70,19 @@
 </nav>
 
 <main class="content" id="main">
+{#- w420: until the email is confirmed (only while confirmation emails can go out). -#}
+{% if confirm_due %}
+<div class="confirm-bar wrap" role="status">
+  <p>{% if confirm_due.flash == "sent" %}A new link is on its way to <b>{{ confirm_due.email }}</b>. Check your spam folder too.{% elif confirm_due.flash == "wait" %}That's a few links already. Check your inbox and spam folder, or try again in an hour.{% elif confirm_due.flash == "failed" %}The email couldn't be sent just now. Try again in a little while.{% else %}Confirm your email: we sent a link to <b>{{ confirm_due.email }}</b>.{% endif %}</p>
+  <form method="post" action="{{ url_for('confirm_resend') }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ request.path if request.method == 'GET' else url_for('portfolio') }}">
+    <button class="btn btn-ghost" type="submit">Send the link again</button>
+  </form>
+</div>
+{% elif current_user and request.args.get("confirmed") == "1" and current_user.email_confirmed_at %}
+<div class="confirm-bar wrap" role="status"><p>Email confirmed. Thanks!</p></div>
+{% endif %}
 {% block content %}{% endblock %}
 {% include "_spot.html" %}
 </main>

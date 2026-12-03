@@ -46,6 +46,7 @@ def app(db_path, inbox, monkeypatch):
     a = create_app(db_path)
     a.config["SEND_EMAIL"] = lambda to, subject, text: inbox.append((to, subject, text)) or True
     a.config["EMAIL_IN_BACKGROUND"] = False
+    a.config["CONFIRM_EMAILS"] = False            # only reset emails here: sign-up's confirmation is test_confirm.py's
     return a
 
 

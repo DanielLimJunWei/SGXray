@@ -24,7 +24,7 @@ from updater import JOB_SQL
 SHARED = ["instruments", "prices", "dividends", "corporate_actions", "announced_dividends", "news", "news_tickers",
           "history_wanted"]
 ACCOUNTS = ["users", "plans", "trades", "lesson_reads", "goals", "feedback"]   # in this order: each points at the one before
-NEVER = {"sessions", "login_attempts", "password_resets", "security_log", "jobs"}
+NEVER = {"sessions", "login_attempts", "password_resets", "email_confirmations", "security_log", "jobs"}   # one-time links stay behind
 
 
 def copy(src_path, accounts=False):

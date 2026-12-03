@@ -148,7 +148,7 @@ feature. OPEN = still to do, with its task. LIVE = can only be proven on the dep
 | 24 | Password reset | PASS / LIVE | 256-bit one-time link, hash stored, 30 minutes, every session ended; email settings in Week 4 |
 | 30 | Default accounts | PASS | None; the demo and practice twins can't log in |
 | 55 | Two-factor on your own accounts | OPEN: you | See "Your to-do" |
-| 76 | Bot sign-ups | PARTLY | Rate limit only; email confirmation once email works (w420) |
+| 76 | Bot sign-ups | FIXED (w420, 3 Dec) | Rate limit, plus "confirm your email": unconfirmed accounts with nothing in them are deleted after 7 days. On the live site this starts once the email service is set up (w417) |
 | 90 | Look-alike Unicode emails | FIXED | Audit 4 |
 
 ### What each person can reach
@@ -218,9 +218,12 @@ feature. OPEN = still to do, with its task. LIVE = can only be proven on the dep
 | 101 | Rate limits at the right level (two reels, 25 Nov) | FIXED | Logged out: per network address, plus a lower limit on the open demo; logged in: per person, pages and saved changes (`src/ratelimit.py`, `test_ratelimit.py`) |
 | 102 | Polling for nothing | FIXED | Open pages asked for new prices every 2 minutes all day; now they wait until a close is due (about 5:45pm on trading days), and the answer is reused for 30 seconds (`updater.seconds_to_next_close`, `test_updater.py`) |
 | 103 | Dead code | FIXED | Vulture scan: 8 functions and constants nothing used (some only by their own tests) removed, including leftovers of the removed portfolio news |
+| 116 | Trade email upload (2 Dec) | PASS | `.eml` only, 2 MB cap (`MAX_CONTENT_LENGTH`), 30 an hour per person, form token, login needed; read in memory with the standard `email` parser and never stored; HTML turned into plain text (scripts and styles dropped), never rendered; values shown escaped and only fill the form, which goes through the normal `/trades` checks; the file name is never used; the sender's domain only names the broker and is not trusted as proof (`test_tradeemail.py`) |
+| 117 | Health check (2 Dec) | PASS | `/healthz` says only "ok" or "database unreachable": no versions, counts or settings; not rate-limited, so Render's checks can't lock it out (`test_launch.py`) |
+| 118 | News only with permission (2 Dec) | PASS | `SGXRAY_NEWS_SOURCES` limits fetching and showing to publishers that agreed; "none" on the live site until then; source names go into SQL only as placeholders (`test_launch.py`) |
+| 119 | Confirm your email (w420, 3 Dec) | PASS | One-time links (256 random bits) kept only as SHA-256 hashes, 24 hours, one per account, never logged; opening a link does nothing (email scanners open links): a button confirms; "I didn't sign up" removes the account only while unconfirmed, after asking; resending limited to 3 an hour; the link's address comes from `SGXRAY_BASE_URL` on the live site, never the visitor's request; links are never copied to PostgreSQL by `move_to_postgres.py` (`test_confirm.py`) |
 
-Not applicable now (no such feature): NoSQL (18), file uploads (21: the CSV upload will cap size and never use
-the file's name), JWT (26), CORS (27: no CORS headers at all), staging (29), webhooks (31, 59), payments (32),
+Not applicable now (no such feature): NoSQL (18), file uploads (21: now used by the trade email upload, see 116), JWT (26), CORS (27: no CORS headers at all), staging (29), webhooks (31, 59), payments (32),
 AI (39, 40, 65-67: the "What is going on?" box will treat news as data and get no tools), dashboards (45),
 OAuth (54), CI/CD (11, 60, 61: GitHub's own actions, pinned, read-only token), browser storage (68: only
 animation, view and lessons-read choices) and GraphQL/WebSockets (70).

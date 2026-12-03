@@ -24,6 +24,7 @@ STI) only match in capitals, so a word that merely contains them doesn't count. 
 """
 
 import html
+import os
 import re
 import urllib.request
 from collections import Counter
@@ -40,6 +41,24 @@ FEEDS = [
     ("The Straits Times", "https://www.straitstimes.com/news/business/rss.xml", "straitstimes.com"),
     ("The Edge Singapore", "https://www.theedgesingapore.com/rss.xml", "theedgesingapore.com"),
 ]
+
+
+def allowed_sources():
+    """The publishers SGXray may show, from SGXRAY_NEWS_SOURCES: a comma list of names from FEEDS ("CNA, The
+    Edge Singapore"), or "none". Unset (your own computer) means all four. On the live site it starts as "none"
+    and a publisher is added only once it has agreed in writing (w422): headlines from anyone else are neither
+    fetched nor shown, even ones saved earlier."""
+    raw = os.environ.get("SGXRAY_NEWS_SOURCES")
+    if raw is None:
+        return [s for s, _, _ in FEEDS]
+    wanted = {w.strip().lower() for w in raw.split(",") if w.strip()}
+    return [s for s, _, _ in FEEDS if s.lower() in wanted]
+
+
+def is_on():
+    return bool(allowed_sources())
+
+
 MAX_BYTES = 2 * 1024 * 1024
 TIMEOUT = 10
 KEEP_DAYS = 60
@@ -303,7 +322,10 @@ def update(conn, fetcher=fetch, page_fetcher=None):
     """Fetches every feed and saves the headlines that matter, then fills in summaries the feeds left out.
     True if at least one feed answered."""
     answered, items = False, []
+    allowed = allowed_sources()
     for source, url, domain in FEEDS:
+        if source not in allowed:
+            continue
         raw = fetcher(url)
         if raw:
             answered = True
@@ -412,6 +434,11 @@ def _same(title):
 
 
 def _rows(conn, where, args, limit):
+    allowed = allowed_sources()
+    if not allowed:
+        return []
+    where = f"({where}) AND n.source IN ({', '.join('?' * len(allowed))})"      # only placeholders: no names in SQL
+    args = (*args, *allowed)
     rows = conn.execute(
         "SELECT n.id, n.title, n.summary, n.url, n.source, n.published, string_agg(t.ticker, ',') AS tickers "
         "FROM news n LEFT JOIN news_tickers t ON t.news_id = n.id "
@@ -468,8 +495,12 @@ def most_mentioned(items, limit=5):
 
 def recent_tickers(conn, days=7):
     """Stocks named in the last week's headlines: their prices are downloaded too, so the day's move shows."""
+    allowed = allowed_sources()
+    if not allowed:
+        return []
     rows = conn.execute("SELECT DISTINCT t.ticker FROM news_tickers t JOIN news n ON n.id = t.news_id "
-                        "WHERE n.published >= ?", (_since(days),)).fetchall()
+                        f"WHERE n.published >= ? AND n.source IN ({', '.join('?' * len(allowed))})",
+                        (_since(days), *allowed)).fetchall()
     listed = {r["ticker"] for r in db.get_instruments(conn)}
     return sorted(r["ticker"] for r in rows if r["ticker"] in listed)
 
