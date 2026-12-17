@@ -420,7 +420,7 @@ def create_app(db_path=None):
     @app.post("/trades/statement")
     @login_required
     def trade_statement():
-        """Upload a broker statement (PDF) or paste its text: read in memory, never stored. The SGX trades found are
+        """Upload a broker statement (moomoo PDF, IBKR CSV) or paste its text: read in memory, never stored. The SGX trades found are
         listed for you to tick and add; nothing is saved here."""
         conn, uid = get_db(), g.user["id"]
         blank = {"side": "BUY", "date": sgtime.today().isoformat()}
@@ -432,15 +432,18 @@ def create_app(db_path=None):
         upload = request.files.get("statement")
         pasted = request.form.get("statement_text", "")[:statements.MAX_TEXT]
         if upload is not None and upload.filename:
-            text = statements.pdf_text(upload.read()) if upload.filename.lower().endswith(".pdf") else None
+            name = upload.filename.lower()
+            raw = upload.read()
+            text = (statements.pdf_text(raw) if name.endswith(".pdf")
+                    else statements.csv_text(raw) if name.endswith(".csv") else None)
             if text is None:
-                return _trades_page(conn, uid, values=blank, statement_error="That file couldn't be read as a PDF "
-                                    "statement. Download the statement from your broker's app as a PDF, or copy its "
-                                    "text and paste it in instead."), 422
+                return _trades_page(conn, uid, values=blank, statement_error="That file couldn't be read as a "
+                                    "statement. Upload moomoo's statement as a PDF, or IBKR's Activity Statement or "
+                                    "Flex Query as a CSV, or copy the statement's text and paste it in instead."), 422
         elif pasted.strip():
             text = pasted
         else:
-            return _trades_page(conn, uid, values=blank, statement_error="Choose a statement PDF, or paste its text."), 422
+            return _trades_page(conn, uid, values=blank, statement_error="Choose a statement file, or paste its text."), 422
         st = statements.read(text, db.get_instruments(conn), sgtime.today())
         db.log_security_event(conn, "statement_read", uid, request.remote_addr)
         if st.problem:

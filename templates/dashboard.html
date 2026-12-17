@@ -191,14 +191,14 @@
       {#- The chart shows as it is; Scan runs the X-ray exposure on demand (shown only when its script runs and motion
           is allowed). The icon: a heart with a heartbeat line, drawn on a 16 grid (draw-svg defaults). -#}
       <button class="icon-btn scan-btn" type="button" id="xray-scan" hidden><svg viewBox="0 0 16 16" fill="none" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="scan-heart" d="M8 13.5C5.6 11.9 1.75 9.2 1.75 5.9C1.75 4 3.15 2.5 4.95 2.5C6.3 2.5 7.4 3.3 8 4.45C8.6 3.3 9.7 2.5 11.05 2.5C12.85 2.5 14.25 4 14.25 5.9C14.25 9.2 10.4 11.9 8 13.5Z"/><polyline class="scan-pulse" points="0.75,8.25 4.25,8.25 5.5,6 7,10.75 8.75,4.75 10,8.25 15.25,8.25"/></svg><span data-scan-label>Scan</span></button>
-      {% if chart_ex %}{{ explain_buttons(chart_ex, "xray", "X-ray chart") }}{% endif %}
+      {% if chart_ex %}{{ explain_buttons(chart_ex, "xray", "X-ray chart", label="Overview") }}{% endif %}
     </div>
     {% set unit = "day" if last.unit == "day" else "month" %}
-    <p class="muted lead">One line, split into what's really inside it. Point at any {{ unit }} for its numbers.</p>
+    <p class="muted lead">One line, split into what's really inside it.</p>
     <div class="panel chart-card">
       {#- Lit while Scan runs, like the "X-ray in use" lamp over a radiology room's door. -#}
       <p class="xray-lamp" id="xray-lamp" aria-hidden="true"><span class="xray-lamp-dot"></span>X-ray in use</p>
-      <div class="chart-tip" id="xray-tip" role="status" aria-live="polite"><b>Latest: {{ last.date|longdate }}</b><div><span>All together</span><span>{{ (last.money + last.gains + last.divs)|money }}</span></div></div>
+      <div class="chart-tip tip-grid" id="xray-tip" role="status" aria-live="polite"><div class="tip-head"><b>Latest: {{ last.date|longdate }}</b></div><div class="tip-figs"><div class="fig"><span class="fig-k"><span class="key key-line"></span>All together</span><span class="fig-v">{{ (last.money + last.gains + last.divs)|money }}</span></div><div class="fig"><span class="fig-k"><span class="key key-money"></span>Your money</span><span class="fig-v">{{ last.money|money }}</span></div><div class="fig"><span class="fig-k"><span class="key key-gains"></span>Price gains</span><span class="fig-v">{{ last.gains|money(signed=True) }}</span></div><div class="fig"><span class="fig-k"><span class="key key-divs"></span>Dividends</span><span class="fig-v">{{ last.divs|money }}</span></div>{% if last.sti is not none %}<div class="fig"><span class="fig-k"><span class="key key-dash"></span>STI ETF</span><span class="fig-v">{{ last.sti|money }}</span></div>{% endif %}</div></div>
       <svg id="xray-chart" viewBox="0 0 800 340" role="img" tabindex="0" aria-labelledby="xray-svg-title xray-svg-desc">
         <title id="xray-svg-title">Your portfolio, X-rayed into its layers</title>
         <desc id="xray-svg-desc">From {{ chart[0].date|longdate }} to {{ last.date|longdate }}: {{ last.money|money }} of your own money, {{ last.gains|money(signed=True) }} of price gains and {{ last.divs|money }} of dividends, {{ (last.money + last.gains + last.divs)|money }} in all{% if last.sti is not none %}, against {{ last.sti|money }} for the same money in the STI ETF{% endif %}. Use the left and right arrow keys to step through the {{ unit }}s.</desc>

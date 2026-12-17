@@ -380,6 +380,19 @@ footer.site p + p { margin-top: var(--space-2); }
 .chart-tip div { display: inline-flex; gap: var(--space-2); white-space: nowrap; }
 .chart-tip div span:first-child { color: var(--color-text-muted); }
 .chart-tip .idle { color: var(--color-text-faint); font-family: var(--font-sans); }
+/* The X-ray's readout: the date, then each figure as a small labelled column with its colour from the chart, so the
+   numbers line up and never wrap into one run-on row. Always the same rows, so the card doesn't jump. */
+.chart-tip.tip-grid { display: block; min-height: 0; }
+.tip-grid .tip-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+  gap: var(--space-1) var(--space-4); margin-bottom: var(--space-2); white-space: normal; }
+.tip-grid .tip-head b { margin: 0; }
+.tip-grid .tip-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: var(--space-2) var(--space-4); }
+.tip-grid .fig { display: flex; flex-direction: column; gap: 2px; white-space: nowrap; }
+.tip-grid .fig-k { font-family: var(--font-sans); color: var(--color-text-muted); display: flex; align-items: center; }
+.tip-grid .fig-k .key { flex: none; }
+.tip-grid .fig-v { font-size: var(--text-sm); color: var(--color-text); }
+.tip-grid .fig-v.down { color: var(--color-down); }
+.tip-grid .fig:first-child .fig-v { font-weight: 600; }
 .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--space-4); list-style: none; padding: 0; margin: var(--space-6) 0 0; }
 .step { opacity: 0.35; transition: opacity var(--duration-base) var(--ease-out); border-top: 1px solid var(--color-line-strong); padding-top: var(--space-3); font-size: var(--text-sm); }
 .step.on { opacity: 1; }
@@ -571,6 +584,8 @@ table.data .sub { display: block; font-size: var(--text-xs); }
 .lookup-row .btn { border-radius: 4px; }
 /* Upload a trade email: sits above the form (its result fills the form in), and the file box isn't in capitals. */
 .email-upload { border-top: 0; padding-top: 0; margin-bottom: var(--space-6); }
+.statement-how { margin: 0 0 var(--space-3); padding-left: var(--space-5); font-size: var(--text-sm); max-width: 66ch; }
+.statement-how li + li { margin-top: var(--space-1); }
 .email-upload input[type="file"] { text-transform: none; font: var(--text-sm)/1.4 var(--font-sans); padding: var(--space-2); }
 .email-upload input[type="file"]::file-selector-button { font: inherit; color: var(--color-text); background: transparent;
   border: 1px solid rgba(156, 196, 255, 0.42); border-radius: 4px; padding: var(--space-1) var(--space-3); margin-right: var(--space-3); cursor: pointer; }

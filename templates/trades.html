@@ -66,15 +66,19 @@
       {% if not er.broker %}<p class="muted">The sender isn't one SGXray knows yet (Tiger, moomoo or Webull), so it used its general reader. Check every number.</p>{% endif %}
     </div>
     {% endif %}
-    {#- Upload a statement (w415): moomoo first. Read in memory, never kept; the SGX trades found are listed to tick. -#}
+    {#- Upload a statement (w415): moomoo (PDF) and IBKR (CSV). Read in memory, never kept; the SGX trades found are listed to tick. -#}
     <details class="lookup email-upload" id="statement"{% if statement_error or statement or statement_problems %} open{% endif %}>
-      <summary>Add trades from a statement (moomoo)</summary>
-      <p class="muted">Download your monthly or daily statement from the moomoo app as a PDF and upload it, or copy its text and paste it in. SGXray reads only the trades, lists the SGX ones for you to check, and saves nothing until you press Add. The statement is read once and never kept. <span class="optional">Early: built from one statement, so check each trade.</span></p>
+      <summary>Add trades from a statement (moomoo, IBKR)</summary>
+      <p class="muted">SGXray reads only the trades, lists the SGX ones for you to check, and saves nothing until you press Add. The statement is read once and never kept. <span class="optional">Early: check each trade against your broker.</span></p>
+      <ul class="muted statement-how">
+        <li><b>moomoo:</b> download your monthly or daily statement from the app as a PDF, or copy its text and paste it in.</li>
+        <li><b>IBKR:</b> in Client Portal, Performance &amp; Reports &gt; Statements, run an Activity Statement for the months you want and choose CSV. A Flex Query with a Trades section, as CSV, works too.</li>
+      </ul>
       <form method="post" action="{{ url_for('trade_statement') }}#statement" enctype="multipart/form-data" class="lookup-form">
         <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-        <label for="statement-file">Statement PDF <span class="optional">up to 2 MB</span></label>
+        <label for="statement-file">Statement file <span class="optional">PDF or CSV, up to 2 MB</span></label>
         <div class="lookup-row">
-          <input id="statement-file" name="statement" type="file" accept=".pdf,application/pdf">
+          <input id="statement-file" name="statement" type="file" accept=".pdf,application/pdf,.csv,text/csv">
           <button class="btn btn-ghost" type="submit">Read it</button>
         </div>
         <label for="statement-text">Or paste its text</label>

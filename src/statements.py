@@ -1,4 +1,5 @@
-"""Reads the trades out of a broker's statement (w415): moomoo's monthly or daily statement first.
+"""Reads the trades out of a broker's statement (w415): moomoo's monthly or daily statement, and IBKR's CSV files
+(src/ibkr.py).
 
 You upload the statement PDF, or paste its text, on the Trades page. SGXray finds the trades, sets aside the ones it
 doesn't track (US and Hong Kong shares, short sales), and lists the SGX ones for you to check and add. Nothing is
@@ -77,8 +78,8 @@ def reminder(conn, user_id, today):
     user = conn.execute("SELECT statement_reminder_off FROM users WHERE id = ?", (user_id,)).fetchone()
     if user is None or user["statement_reminder_off"] == key:
         return None
-    used = conn.execute("SELECT 1 FROM trades WHERE user_id = ? AND note LIKE 'From a moomoo statement%' LIMIT 1",
-                        (user_id,)).fetchone()
+    used = conn.execute("SELECT note FROM trades WHERE user_id = ? AND (note LIKE 'From a moomoo statement%' OR "
+                        "note LIKE 'From an IBKR statement%') ORDER BY id DESC LIMIT 1", (user_id,)).fetchone()
     if not used:
         return None
     read_now = conn.execute("SELECT 1 FROM security_log WHERE user_id = ? AND event = 'statement_read' AND at >= ? "
@@ -86,7 +87,8 @@ def reminder(conn, user_id, today):
     if read_now:
         return None
     last = date(today.year - (today.month == 1), 12 if today.month == 1 else today.month - 1, 1)
-    return {"broker": "moomoo", "month": f"{last:%B}", "key": key}
+    broker = "IBKR" if used["note"].startswith("From an IBKR") else "moomoo"
+    return {"broker": broker, "month": f"{last:%B}", "key": key}
 
 
 def pdf_text(raw):
@@ -102,6 +104,18 @@ def pdf_text(raw):
     except Exception:                                  # noqa: BLE001  any broken or hostile PDF is "can't read"
         return None
     return text[:MAX_TEXT]
+
+
+def csv_text(raw):
+    """The text of a CSV file (IBKR's downloads), or None if it isn't text. Never raises on a strange file."""
+    if not raw or b"\x00" in raw[:4096]:
+        return None
+    for enc in ("utf-8-sig", "cp1252"):
+        try:
+            return raw.decode(enc)[:MAX_TEXT]
+        except UnicodeDecodeError:
+            continue
+    return None
 
 
 def _number(text):
@@ -125,9 +139,12 @@ def read(text, instruments, today=None):
     if not text.strip():
         st.problem = "That statement is empty, or its text couldn't be read."
         return st
+    import ibkr                                        # here, not at the top: ibkr uses this module's classes
+    if ibkr.looks_like(text):
+        return ibkr.read(text, instruments, today)
     if not re.search(r"moomoo", text, re.I):
-        st.problem = ("SGXray can read moomoo statements so far. Statements from other brokers are coming; until then, "
-                      "type the trades in below or upload a trade email.")
+        st.problem = ("SGXray can read moomoo and IBKR statements so far. Statements from other brokers are coming; "
+                      "until then, type the trades in below or upload a trade email.")
         return st
     st.broker = "moomoo"
     part = _trades_part(text)

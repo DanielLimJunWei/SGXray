@@ -847,3 +847,12 @@ A portfolio with nothing in it (yours, practice, or the demo before it's loaded)
   Light mode also got firmer buttons, popups with tinted headers, darker muted text and lines; every page passes a
   4.5:1 contrast scan. "Light-blue line" became "blue line" in the wording (true in both modes). The home page's 3D
   scene now fades out under the top bar (a CSS mask), so a turned chart can't poke a stray line above it.
+- 17 Dec 2026: IBKR statements (w415, src/ibkr.py). Upload an Activity Statement or a Flex Query (Trades section)
+  as CSV on the Trades page. Columns are found by name, so any column order works. Only SGD trades on SGX (or SGD
+  with no exchange column) are listed; US shares, options and short sales are set aside with a reason. Where both
+  orders and their fills are listed, the order is kept and its fills dropped; fills alone are joined by order id at
+  the average price. Dates like 03/04/2025 that could be either day or month first are set aside, asking for
+  yyyyMMdd. Built from IBKR's documented layouts, not a real file, so it says "early" until one confirms it. The
+  account number and name are never read into a trade, and the file is read in memory and never kept. The X-ray
+  chart's readout became labelled, colour-keyed columns, with up to 6 dates on the axis (4 on phones), and its ⓘ box
+  is titled "Overview".

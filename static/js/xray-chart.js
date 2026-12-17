@@ -74,8 +74,10 @@
     axis.append(el("line", { x1: LEFT, x2: RIGHT, y1: y(v), y2: y(v) }));
     axis.append(el("text", { x: LEFT - 8, y: y(v) + 4, "text-anchor": "end" }, short(v)));
   }
-  const ticks = DATA.length <= 4 ? DATA.map((_, i) => i)
-    : [0, 1, 2, 3].map(k => Math.round(k * (DATA.length - 1) / 3));
+  // Up to 6 dates along the bottom (about one every half year over three years), evenly spaced, first and last always.
+  // On a phone-sized chart the labels shrink with it, so 4 dates there to keep them apart.
+  const nTicks = Math.min(DATA.length, svg.getBoundingClientRect().width < 560 ? 4 : 6);
+  const ticks = [...Array(nTicks).keys()].map(k => nTicks === 1 ? 0 : Math.round(k * (DATA.length - 1) / (nTicks - 1)));
   const shown = new Set();
   ticks.forEach(i => { if (shown.has(DATA[i].label)) return; shown.add(DATA[i].label);
     axis.append(el("text", { x: x(i), y: H + 22, "text-anchor": "middle" }, DATA[i].label)); });
@@ -209,20 +211,25 @@
     $("xray-cursor-line").setAttribute("opacity", resting ? 0 : 1);     // resting on the latest point: just its dot
     $("xray-cursor-line").setAttribute("x1", cx); $("xray-cursor-line").setAttribute("x2", cx);
     $("xray-cursor-dot").setAttribute("cx", cx); $("xray-cursor-dot").setAttribute("cy", y(total[current]));
-    const rows = [["Your money", fmt(d.money)], ["Price gains", signed(d.gains)], ["Dividends", fmt(d.divs)],
-                  ["All together", fmt(total[current])]];
-    if (hasSti) rows.push(["STI ETF", fmt(d.sti)]);
+    // The total first, then its layers in the chart's own colours, then the market: same order as the key below.
+    const rows = [["All together", fmt(total[current]), "key-line"], ["Your money", fmt(d.money), "key-money"],
+                  ["Price gains", signed(d.gains), "key-gains"], ["Dividends", fmt(d.divs), "key-divs"]];
+    if (hasSti) rows.push(["STI ETF", fmt(d.sti), "key-dash"]);
     tip.textContent = "";                                 // built with text nodes only: never HTML from data
-    const head = document.createElement("b"); head.textContent = (resting ? "Latest: " : "") + longDate(d.date); tip.append(head);
-    rows.forEach(([k, v]) => {
-      const r = document.createElement("div"), a = document.createElement("span"), b = document.createElement("span");
-      a.textContent = k; b.textContent = v; r.append(a, b); tip.append(r);
+    const head = document.createElement("div"); head.className = "tip-head";
+    const date = document.createElement("b"); date.textContent = (resting ? "Latest: " : "") + longDate(d.date);
+    const hint = document.createElement("span"); hint.className = "idle";
+    hint.textContent = `Point at any ${unit} for its numbers · double-click to compare up to 3`;
+    head.append(date, hint); tip.append(head);
+    const figs = document.createElement("div"); figs.className = "tip-figs";
+    rows.forEach(([k, v, key]) => {
+      const f = document.createElement("div"), a = document.createElement("span"), sw = document.createElement("span"),
+            b = document.createElement("span");
+      f.className = "fig"; a.className = "fig-k"; sw.className = "key " + key; b.className = "fig-v";
+      if (d.gains < 0 && key === "key-gains") b.classList.add("down");
+      a.append(sw, k); b.textContent = v; f.append(a, b); figs.append(f);
     });
-    if (resting) {
-      const hint = document.createElement("span"); hint.className = "idle";
-      hint.textContent = `Point at any ${unit} (or tap it) to see its numbers. Double-click up to 3 ${unit}s to compare them.`;
-      tip.append(hint);
-    }
+    tip.append(figs);
   }
   // Back to the latest point whenever the pointer leaves: the numbers never disappear.
   function hide() { show(last, true); current = null; delete svg.dataset.cursor; }

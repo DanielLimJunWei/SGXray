@@ -75,7 +75,7 @@ def test_a_stock_not_in_the_list_yet_is_shown_but_not_ticked():
 
 
 def test_other_brokers_and_statements_without_trades_say_why():
-    assert "moomoo statements so far" in read("Tiger Brokers statement Trades - Securities").problem
+    assert "moomoo and IBKR statements so far" in read("Tiger Brokers statement Trades - Securities").problem
     assert "no trades section" in read("moomoo Monthly Statement  Changes in Cash").problem
     assert "empty" in read("").problem
 
@@ -158,8 +158,8 @@ def test_bad_uploads_and_other_brokers_are_refused_with_a_reason(app):
     c = signed_up(app)
     r = c.post("/trades/statement", data={"csrf": token(c), "statement": (io.BytesIO(b"hello"), "statement.pdf")},
                content_type="multipart/form-data")
-    assert r.status_code == 422 and "couldn&#39;t be read as a PDF" in r.get_data(as_text=True)
-    assert "moomoo statements so far" in _paste(c, "Tiger statement Trades - Securities").get_data(as_text=True)
+    assert r.status_code == 422 and "couldn&#39;t be read as a statement" in r.get_data(as_text=True)
+    assert "moomoo and IBKR statements so far" in _paste(c, "Tiger statement Trades - Securities").get_data(as_text=True)
 
 
 def test_statements_need_a_login_and_the_form_token(app):
