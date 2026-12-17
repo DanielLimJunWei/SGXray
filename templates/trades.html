@@ -37,6 +37,85 @@
   </section>
   {% endif %}
 
+  {#- Add trades from a statement (w415): moomoo (PDF) and IBKR (CSV) are read in memory, never kept; the SGX trades
+      found become an editable table. Any other broker: the same table, typed in by hand. -#}
+  <section class="panel trade-add statement-panel" id="statement" aria-labelledby="statement-title">
+    <h2 id="statement-title">Add trades from a statement</h2>
+    <div class="email-upload">
+      <p class="muted">The quickest way to add many trades at once. Upload your broker's statement and SGXray lists the SGX trades in it for you to check and change, then saves nothing until you press Add. The statement is read once and never kept. <span class="optional">Early: check each trade against your broker.</span></p>
+      <ul class="muted statement-how">
+        <li><b>moomoo:</b> download your monthly or daily statement from the app as a PDF, or copy its text and paste it in.</li>
+        <li><b>IBKR:</b> in Client Portal, Performance &amp; Reports &gt; Statements, run an Activity Statement for the months you want and choose CSV. A Flex Query with a Trades section, as CSV, works too.</li>
+        <li><b>Tiger, Webull or any other broker:</b> press <b>Type them in by hand</b> and copy the trades across from your statement, several at once.</li>
+      </ul>
+      <form method="post" action="{{ url_for('trade_statement') }}#statement" enctype="multipart/form-data" class="lookup-form">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <label for="statement-file">Statement file <span class="optional">PDF or CSV, up to 2 MB</span></label>
+        <div class="lookup-row">
+          <input id="statement-file" name="statement" type="file" accept=".pdf,application/pdf,.csv,text/csv">
+          <button class="btn btn-ghost" type="submit">Read it</button>
+          <a class="btn btn-ghost" href="{{ url_for('trades_page', by_hand=1) }}#statement">Type them in by hand</a>
+        </div>
+        <label for="statement-text">Or paste its text</label>
+        <textarea id="statement-text" name="statement_text" rows="3" maxlength="300000" spellcheck="false"></textarea>
+        {% if statement_error %}<p class="form-error" role="alert">{{ statement_error }}</p>{% endif %}
+      </form>
+      {% if statement_problems %}
+      <div class="form-error" role="alert"><p>{{ statement_added or 0 }} added. These couldn't be added, so they're still in the table below to fix:</p><ul>{% for p in statement_problems %}<li>{{ p }}</li>{% endfor %}</ul></div>
+      {% endif %}
+      {% if statement_rows %}
+      {% set found = statement_rows|selectattr("kind", "equalto", "found")|list %}
+      <form method="post" action="{{ url_for('trade_statement_add') }}#statement" class="statement-found" novalidate>
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="n" value="{{ statement_rows|length }}">
+        {% if statement and found %}
+        <p class="form-ok" role="status"><b>Waiting for you to confirm.</b> {{ found|length }} SGX trade{{ "s" if found|length != 1 }} found. Check each one against your statement and change anything that's wrong, untick any you don't want, then press Add.</p>
+        {% elif statement %}
+        <p class="muted">No SGX trades were found in this statement. If it has some, type them in below.</p>
+        {% elif not found %}
+        <p class="muted">Type in the SGX trades from your statement, one a row. Empty rows are skipped. Each one is checked like a trade typed in above.</p>
+        {% endif %}
+        {% for r in statement_rows %}{% set i = loop.index0 %}{% set v = r["values"] %}
+        {% if r.kind == "typed" and found and (loop.first or statement_rows[i - 1].kind == "found") %}
+        <p class="muted statement-typed-head">Missing one? Type it in here. Empty rows are skipped.</p>
+        {% endif %}
+        <fieldset class="srow{% if r.kind == 'typed' %} srow-typed{% endif %}{% if r.problem %} srow-bad{% endif %}">
+          <input type="hidden" name="t-{{ i }}-kind" value="{{ r.kind }}">
+          <input type="hidden" name="t-{{ i }}-note" value="{{ v.note or '' }}">
+          {% if r.kind == "found" %}
+          <legend><label class="srow-pick"><input type="checkbox" name="pick-{{ i }}" value="1"{% if r.pick %} checked{% endif %}> <span>{{ r.label or "Add this trade" }}</span></label></legend>
+          {% else %}
+          <legend class="visually-hidden">Trade typed in, row {{ loop.index }}</legend>
+          {% endif %}
+          <div class="srow-fields">
+            <label class="srow-stock"><span>Stock, REIT or ETF</span>
+              <select name="t-{{ i }}-ticker">
+                <option value=""{% if not v.ticker %} selected{% endif %}>Choose one</option>
+                {% for group, glabel in [("stock", "Stocks"), ("reit", "REITs"), ("etf", "ETFs")] %}
+                <optgroup label="{{ glabel }}">{% for t in tickers if t.type == group %}<option value="{{ t.ticker }}"{% if v.ticker == t.ticker %} selected{% endif %}>{{ t.name }} ({{ t.ticker }})</option>{% endfor %}</optgroup>
+                {% endfor %}
+              </select></label>
+            <label><span>Bought or sold</span>
+              <select name="t-{{ i }}-side"><option value="BUY"{% if v.side != "SELL" %} selected{% endif %}>Bought</option><option value="SELL"{% if v.side == "SELL" %} selected{% endif %}>Sold</option></select></label>
+            <label><span>Date</span><input type="date" name="t-{{ i }}-date" value="{{ v.date or '' }}" max="{{ today }}"></label>
+            <label><span>Shares</span><input type="text" name="t-{{ i }}-quantity" inputmode="numeric" autocomplete="off" value="{{ v.quantity or '' }}"></label>
+            <label><span>Price (S$)</span><input type="text" name="t-{{ i }}-price" inputmode="decimal" autocomplete="off" value="{{ v.price or '' }}"></label>
+            <label><span>Fees (S$)</span><input type="text" name="t-{{ i }}-fees" inputmode="decimal" autocomplete="off" value="{{ v.fees or '' }}"></label>
+          </div>
+          {% if r.problem %}<p class="form-error">{{ r.problem }}</p>{% endif %}
+          {% for n in r.notes %}<p class="form-note">{{ n }}</p>{% endfor %}
+        </fieldset>
+        {% endfor %}
+        <button class="btn btn-ghost" type="submit">Add {{ "the ticked and typed-in trades" if found else "these trades" }}</button>
+        {% if statement and statement.set_aside %}
+        <p class="muted">Set aside ({{ statement.set_aside|length }}):</p>
+        <ul class="statement-aside">{% for what, why in statement.set_aside %}<li>{{ what }}: {{ why }}.</li>{% endfor %}</ul>
+        {% endif %}
+      </form>
+      {% endif %}
+    </div>
+  </section>
+
   <section class="panel trade-add" aria-labelledby="add-title">
     <h2 id="add-title">Add a trade</h2>
     <p class="muted">Copy it from your broker's contract note: the date, how many shares, and the price per share.</p>
@@ -66,56 +145,6 @@
       {% if not er.broker %}<p class="muted">The sender isn't one SGXray knows yet (Tiger, moomoo or Webull), so it used its general reader. Check every number.</p>{% endif %}
     </div>
     {% endif %}
-    {#- Upload a statement (w415): moomoo (PDF) and IBKR (CSV). Read in memory, never kept; the SGX trades found are listed to tick. -#}
-    <details class="lookup email-upload" id="statement"{% if statement_error or statement or statement_problems %} open{% endif %}>
-      <summary>Add trades from a statement (moomoo, IBKR)</summary>
-      <p class="muted">SGXray reads only the trades, lists the SGX ones for you to check, and saves nothing until you press Add. The statement is read once and never kept. <span class="optional">Early: check each trade against your broker.</span></p>
-      <ul class="muted statement-how">
-        <li><b>moomoo:</b> download your monthly or daily statement from the app as a PDF, or copy its text and paste it in.</li>
-        <li><b>IBKR:</b> in Client Portal, Performance &amp; Reports &gt; Statements, run an Activity Statement for the months you want and choose CSV. A Flex Query with a Trades section, as CSV, works too.</li>
-      </ul>
-      <form method="post" action="{{ url_for('trade_statement') }}#statement" enctype="multipart/form-data" class="lookup-form">
-        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-        <label for="statement-file">Statement file <span class="optional">PDF or CSV, up to 2 MB</span></label>
-        <div class="lookup-row">
-          <input id="statement-file" name="statement" type="file" accept=".pdf,application/pdf,.csv,text/csv">
-          <button class="btn btn-ghost" type="submit">Read it</button>
-        </div>
-        <label for="statement-text">Or paste its text</label>
-        <textarea id="statement-text" name="statement_text" rows="3" maxlength="300000" spellcheck="false"></textarea>
-        {% if statement_error %}<p class="form-error" role="alert">{{ statement_error }}</p>{% endif %}
-      </form>
-      {% if statement_problems %}
-      <div class="form-error" role="alert"><p>{{ statement_added or 0 }} added. These couldn't be added:</p><ul>{% for p in statement_problems %}<li>{{ p }}</li>{% endfor %}</ul></div>
-      {% endif %}
-      {% if statement %}
-      <form method="post" action="{{ url_for('trade_statement_add') }}" class="statement-found">
-        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-        <input type="hidden" name="n" value="{{ statement.trades|length }}">
-        {% if statement.trades %}
-        <p class="form-ok" role="status"><b>Waiting for you to confirm.</b> {{ statement.trades|length }} SGX trade{{ "s" if statement.trades|length != 1 }} found. Untick any you don't want, then press Add.</p>
-        <ul class="statement-list">
-          {% for t in statement.trades %}{% set v = t.values %}{% set i = loop.index0 %}
-          <li>
-            <label><input type="checkbox" name="pick-{{ i }}" value="1"{% if t.known and not statement_same[i] %} checked{% endif %}{% if not t.known %} disabled{% endif %}>
-              <span><b>{{ "Bought" if v.side == "BUY" else "Sold" }} {{ "{:,}".format(v.quantity|int) }} {{ t.symbol }}</b> {{ t.name }} · {{ t.when }} · ${{ v.price }} a share · fees ${{ v.fees }}</span></label>
-            {% for k in ("ticker", "side", "date", "quantity", "price", "fees", "note") %}<input type="hidden" name="t-{{ i }}-{{ k }}" value="{{ v[k] }}">{% endfor %}
-            {% if statement_same[i] %}<p class="form-note">You already have this trade, so it's unticked.</p>{% endif %}
-            {% for n in t.notes %}<p class="form-note">{{ n }}</p>{% endfor %}
-          </li>
-          {% endfor %}
-        </ul>
-        <button class="btn btn-ghost" type="submit">Add the ticked trades</button>
-        {% else %}
-        <p class="form-note">No SGX trades in this statement.</p>
-        {% endif %}
-        {% if statement.set_aside %}
-        <p class="muted">Set aside ({{ statement.set_aside|length }}):</p>
-        <ul class="statement-aside">{% for what, why in statement.set_aside %}<li>{{ what }}: {{ why }}.</li>{% endfor %}</ul>
-        {% endif %}
-      </form>
-      {% endif %}
-    </details>
     {{ problems_box(problems) }}
     {{ trade_form(url_for('trades_page'), values, tickers, "Save trade") }}
 

@@ -116,10 +116,22 @@ def _paste(c, text=STATEMENT):
     return c.post("/trades/statement", data={"csrf": token(c), "statement_text": text})
 
 
-def _add(c, page, picks):
+def _fields(page):
+    """The statement table's fields as the browser would send them: inputs, and each select's chosen option."""
     import re
-    data = {"csrf": token(c)}
-    data.update(dict(re.findall(r'name="(n|t-\d+-\w+)" value="([^"]*)"', page)))
+    data = {}
+    for tag in re.findall(r'<input [^>]*>', page):
+        name, value = re.search(r'name="([^"]*)"', tag), re.search(r'value="([^"]*)"', tag)
+        if name and value and re.fullmatch(r'n|t-\d+-\w+', name.group(1)):
+            data[name.group(1)] = value.group(1)
+    for name, body in re.findall(r'<select name="(t-\d+-\w+)">(.*?)</select>', page, re.S):
+        chosen = re.search(r'<option value="([^"]*)" selected>', body)
+        data[name] = chosen.group(1) if chosen else ""
+    return data
+
+
+def _add(c, page, picks, **changes):
+    data = {"csrf": token(c), **_fields(page), **changes}
     data.update({f"pick-{i}": "1" for i in picks})
     return c.post("/trades/statement/add", data=data)
 
@@ -224,3 +236,61 @@ def test_the_reminder_never_sends_you_off_site_and_skips_the_demo(app, db_path, 
     r = c.post("/statement-reminder/off", data={"csrf": token(c, "/portfolio"), "next": "https://evil.example/"})
     assert r.headers["Location"].endswith("/portfolio")
     assert "should be out" not in c.get("/demo").get_data(as_text=True)
+
+
+# ---------- The fix-up table: change, untick or type in trades before adding ----------
+
+def test_a_found_trade_can_be_changed_before_it_is_added(app, db_path):
+    c = signed_up(app)
+    r = _add(c, _paste(c).get_data(as_text=True), [0], **{"t-0-price": "35.10", "t-0-fees": "6.00"})
+    assert r.status_code == 302
+    assert [(t["price"], t["fees"]) for t in saved(db_path)] == [(35.10, 6.00)]
+
+
+def test_a_trade_the_reader_missed_can_be_typed_in_alongside(app, db_path):
+    c = signed_up(app)
+    page = _paste(c).get_data(as_text=True)
+    assert "Missing one? Type it in here" in page and 'name="t-2-kind" value="typed"' in page
+    r = _add(c, page, [0], **{"t-2-ticker": "ES3.SI", "t-2-side": "BUY", "t-2-date": "2025-03-12",
+                              "t-2-quantity": "300", "t-2-price": "3.60"})
+    assert r.status_code == 302 and "statement_added=2" in r.headers["Location"]
+    assert sorted(t["ticker"] for t in saved(db_path)) == ["D05.SI", "ES3.SI"]
+
+
+def test_empty_typed_rows_are_skipped_and_nothing_at_all_says_so(app, db_path):
+    c = signed_up(app)
+    page = c.get("/trades?by_hand=1").get_data(as_text=True)
+    assert page.count('value="typed"') == 5 and "Type in the SGX trades from your statement" in page
+    r = _add(c, page, [])
+    assert r.status_code == 422 and "Nothing was ticked or typed in" in r.get_data(as_text=True)
+    assert saved(db_path) == []
+
+
+def test_typing_in_trades_by_hand_for_any_broker(app, db_path):
+    c = signed_up(app)
+    page = c.get("/trades?by_hand=1").get_data(as_text=True)
+    r = _add(c, page, [], **{"t-0-ticker": "D05.SI", "t-0-date": "2025-03-07", "t-0-quantity": "100",
+                             "t-0-price": "35.20", "t-0-fees": "6.24",
+                             "t-1-ticker": "D05.SI", "t-1-side": "SELL", "t-1-date": "2025-03-20",
+                             "t-1-quantity": "40", "t-1-price": "36.50"})
+    assert r.status_code == 302
+    assert [(t["side"], t["quantity"]) for t in saved(db_path)] == [("BUY", 100), ("SELL", 40)]
+
+
+def test_a_row_that_fails_stays_in_the_table_with_its_reason_and_values(app, db_path):
+    c = signed_up(app)
+    page = c.get("/trades?by_hand=1").get_data(as_text=True)
+    r = _add(c, page, [], **{"t-0-ticker": "D05.SI", "t-0-date": "2025-03-07", "t-0-quantity": "100",
+                             "t-0-price": "35.20",
+                             "t-1-ticker": "ES3.SI", "t-1-date": "2025-03-08", "t-1-quantity": "300",
+                             "t-1-price": "3.60"})                     # 8 Mar 2025 is a Saturday
+    body = r.get_data(as_text=True)
+    assert r.status_code == 422 and "1 added" in body and "ES3 on 8 Mar 2025" in body and "Saturday" in body
+    assert 'value="300"' in body and 'value="100"' not in body      # the added one is gone, the failed one kept
+    assert [t["ticker"] for t in saved(db_path)] == ["D05.SI"]
+
+
+def test_a_statement_that_cant_be_read_offers_the_table_instead(app):
+    c = signed_up(app)
+    body = _paste(c, "Tiger statement Trades - Securities").get_data(as_text=True)
+    assert "moomoo and IBKR statements so far" in body and body.count('value="typed"') == 5

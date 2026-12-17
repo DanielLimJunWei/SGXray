@@ -856,3 +856,10 @@ A portfolio with nothing in it (yours, practice, or the demo before it's loaded)
   account number and name are never read into a trade, and the file is read in memory and never kept. The X-ray
   chart's readout became labelled, colour-keyed columns, with up to 6 dates on the axis (4 on phones), and its ⓘ box
   is titled "Overview".
+- 17 Dec: statements became a fix-up table. Every trade a reader finds is an editable row (stock, bought/sold, date,
+  shares, price, fees) with a tick, followed by 2 empty rows for any it missed. When a statement can't be read (Tiger,
+  Webull, or a layout the reader doesn't know), you get 5 empty rows to type the trades in, and "type the trades in
+  from your statement" opens the same table for any broker. Each row goes through the normal trade checks. A row that
+  fails stays in the table with its values and the reason, while the others are added. Still nothing is stored. Also
+  fixed two phone layout bugs on Trades: hidden screen-reader text in the trades table widened the page to 909px, and
+  the file-picker row didn't wrap.

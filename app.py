@@ -364,7 +364,9 @@ def create_app(db_path=None):
     def trades_page():
         conn, uid = get_db(), g.user["id"]
         if request.method == "GET":
-            return _trades_page(conn, uid, values={"side": "BUY", "date": sgtime.today().isoformat()})
+            by_hand = _typed_rows(TYPED_ROWS_ALONE) if request.args.get("by_hand") == "1" else None
+            return _trades_page(conn, uid, values={"side": "BUY", "date": sgtime.today().isoformat()},
+                                statement_rows=by_hand)
         values = trades.form_values(request.form)
         trade, problems = trades.check(conn, uid, values)
         if problems:
@@ -439,7 +441,8 @@ def create_app(db_path=None):
             if text is None:
                 return _trades_page(conn, uid, values=blank, statement_error="That file couldn't be read as a "
                                     "statement. Upload moomoo's statement as a PDF, or IBKR's Activity Statement or "
-                                    "Flex Query as a CSV, or copy the statement's text and paste it in instead."), 422
+                                    "Flex Query as a CSV, or type the trades in from it below.",
+                                    statement_rows=_typed_rows(TYPED_ROWS_ALONE)), 422
         elif pasted.strip():
             text = pasted
         else:
@@ -447,50 +450,49 @@ def create_app(db_path=None):
         st = statements.read(text, db.get_instruments(conn), sgtime.today())
         db.log_security_event(conn, "statement_read", uid, request.remote_addr)
         if st.problem:
-            return _trades_page(conn, uid, values=blank, statement_error=st.problem), 422
-        same = [bool(_same_trade(conn, uid, t.values)) for t in st.trades]
-        return _trades_page(conn, uid, values=blank, statement=st, statement_same=same)
+            return _trades_page(conn, uid, values=blank, statement_error=st.problem,
+                                statement_rows=_typed_rows(TYPED_ROWS_ALONE)), 422
+        return _trades_page(conn, uid, values=blank, statement=st, statement_rows=_found_rows(conn, uid, st))
 
     @app.post("/trades/statement/add")
     @login_required
     def trade_statement_add():
-        """Adds the ticked trades from a statement, oldest first, each through the normal checks. The values come
-        from the form (you could have changed them), so they're checked exactly like a trade typed in."""
+        """Adds the statement table's trades, oldest first, each through the normal checks: the ticked rows the
+        reader found and any row typed in. The values come from the form (you could have changed them), so
+        they're checked exactly like a trade typed in. Rows that can't be added come back with the reason."""
         conn, uid = get_db(), g.user["id"]
-        try:
-            n = min(int(request.form.get("n", "0")), 200)
-        except ValueError:
-            n = 0
-        picked = []
-        for i in range(n):
-            if request.form.get(f"pick-{i}") != "1":
-                continue
-            values = trades.form_values({k: request.form.get(f"t-{i}-{k}", "") for k in
-                                         ("ticker", "side", "date", "quantity", "price", "fees", "note")})
-            picked.append(values)
-        picked.sort(key=lambda v: v.get("date", ""))
-        added, problems = 0, []
-        for v in picked:
-            trade, why = trades.check(conn, uid, v)
+        rows = _rows_from_form(request.form)
+        todo = sorted((r for r in rows if r["pick"] and not _row_blank(r["values"])),
+                      key=lambda r: r["values"].get("date", ""))
+        added, picked = 0, []
+        for r in todo:
+            trade, why = trades.check(conn, uid, r["values"])
             if why:
-                problems.append(f"{v.get('ticker', '').removesuffix('.SI')} on {v.get('date')}: {' '.join(why)}")
+                r["problem"] = " ".join(why)
                 continue
             db.add_trade(conn, uid, trade["ticker"], trade["trade_date"], trade["side"], trade["quantity"],
                          trade["price"], trade["fees"], trade["note"])
+            r["added"] = True
+            picked.append(trade)
             added += 1
         if added:
             db.log_security_event(conn, "trade_added", uid, request.remote_addr)
             first = {}                                   # each stock's earliest new trade: prices from then on
-            for v in picked:
-                first.setdefault(v["ticker"], v["date"])
+            for t in picked:
+                first.setdefault(t["ticker"], t["trade_date"])
             for ticker, day in first.items():
                 _market_note(conn, {"ticker": ticker, "trade_date": day})
-        if problems:
-            return _trades_page(conn, uid, values={"side": "BUY", "date": sgtime.today().isoformat()},
-                                statement_added=added, statement_problems=problems), 422
-        if not picked:
-            return _trades_page(conn, uid, values={"side": "BUY", "date": sgtime.today().isoformat()},
-                                statement_error="No trades were ticked, so nothing was added."), 422
+        blank = {"side": "BUY", "date": sgtime.today().isoformat()}
+        failed = [r for r in todo if r.get("problem")]
+        if failed:
+            left = [r for r in rows if not r.get("added") and not _row_blank(r["values"])]
+            return _trades_page(conn, uid, values=blank, statement_added=added,
+                                statement_problems=[f"{_row_name(r)}: {r['problem']}" for r in failed],
+                                statement_rows=left + _typed_rows(TYPED_ROWS)), 422
+        if not todo:
+            return _trades_page(conn, uid, values=blank, statement_error="Nothing was ticked or typed in, so nothing "
+                                "was added.", statement_rows=[r for r in rows if not _row_blank(r["values"])]
+                                + _typed_rows(TYPED_ROWS)), 422
         return redirect(url_for("trades_page", statement_added=added))
 
     @app.post("/statement-reminder/off")
@@ -735,8 +737,8 @@ def create_app(db_path=None):
 
     def _trades_page(conn, uid, values, problems=None, lookup_error=None, lookup_code=None,
                      plan_problems=None, plan_values=None, existing_problems=None, existing_values=None,
-                     email_read=None, email_error=None, email_same=None, statement=None, statement_same=None,
-                     statement_error=None, statement_added=None, statement_problems=None):
+                     email_read=None, email_error=None, email_same=None, statement=None,
+                     statement_error=None, statement_added=None, statement_problems=None, statement_rows=None):
         names = {r["ticker"]: r["name"] for r in db.get_instruments(conn)}
         for p in conn.execute("SELECT * FROM plans WHERE user_id = ?", (uid,)).fetchall():
             plans.catch_up(conn, p)                    # any month whose close has arrived since
@@ -773,11 +775,28 @@ def create_app(db_path=None):
                                existing_saved=request.args.get("existing") == "1",
                                note_flash=request.args.get("note", ""), correction=correction,
                                email_read=email_read, email_error=email_error, email_same=email_same,
-                               statement=statement, statement_same=statement_same or [],
+                               statement=statement, statement_rows=statement_rows,
                                statement_error=statement_error, statement_problems=statement_problems,
                                statement_added=statement_added if statement_added is not None
                                else request.args.get("statement_added", type=int),
                                **_stock_filter(rows, names))
+
+    def _found_rows(conn, uid, st):
+        """The statement table: each trade the reader found (ticked unless you already have it or the code isn't
+        listed), then a few empty rows for any it missed."""
+        rows = []
+        for t in st.trades:
+            same = bool(_same_trade(conn, uid, t.values))
+            notes = (["You already have this trade, so it's unticked."] if same else []) + list(t.notes)
+            values = dict(t.values)
+            price = str(values.get("price", ""))
+            if "." in price:                         # "35.2000" -> "35.20": the same number, as people write it
+                whole, cents = price.split(".", 1)
+                values["price"] = f"{whole}.{cents.rstrip('0').ljust(2, '0')}"
+            rows.append({"kind": "found", "values": values, "pick": t.known and not same, "notes": notes,
+                         "label": f"{'Bought' if t.values['side'] == 'BUY' else 'Sold'} "
+                                  f"{int(t.values['quantity']):,} {t.symbol} {t.name} · {t.when}"})
+        return rows + _typed_rows(TYPED_ROWS if rows else TYPED_ROWS_ALONE)
 
     def _correction(conn, uid, ticker, typed, names):
         """What "my broker says I hold N" means for one stock: {"ticker", "name", "have", "hold", "side", "qty",
@@ -1258,6 +1277,49 @@ def _on_cost(y, positions_df):
     """The whole portfolio's yield on cost: a year's dividends / what you paid for what you hold."""
     held_cost = positions_df.loc[positions_df["shares"] > 0, "cost"].sum()
     return y["income_12m"].sum() / held_cost if len(y) and held_cost else float("nan")
+
+
+TYPED_ROWS = 2              # empty rows under the trades a statement reader found, for any it missed
+TYPED_ROWS_ALONE = 5        # when nothing could be read: type the trades in from the statement instead
+MAX_STATEMENT_ROWS = 200
+ROW_FIELDS = ("ticker", "side", "date", "quantity", "price", "fees", "note")
+
+
+def _typed_rows(n):
+    return [{"kind": "typed", "values": {"side": "BUY"}, "pick": True, "notes": [], "label": None}
+            for _ in range(n)]
+
+
+def _row_blank(values):
+    """An empty typed-in row (the side has a default, so it doesn't count): skipped without a word."""
+    return not any(str(values.get(k, "")).strip() for k in ("ticker", "date", "quantity", "price", "fees"))
+
+
+def _row_name(r):
+    """'D05 on 7 Jun 2025': which row a problem is about, as people write dates."""
+    v = r["values"]
+    when = v.get("date") or "no date"
+    try:
+        d = date.fromisoformat(when)
+        when = f"{d.day} {d:%b %Y}"
+    except ValueError:
+        pass                                     # not a real date: that's the problem being reported
+    return f"{v.get('ticker', '').removesuffix('.SI') or 'A row with no stock'} on {when}"
+
+
+def _rows_from_form(form):
+    """The statement table as submitted: found rows count only when ticked, typed rows whenever filled in."""
+    try:
+        n = min(int(form.get("n", "0")), MAX_STATEMENT_ROWS)
+    except ValueError:
+        n = 0
+    rows = []
+    for i in range(n):
+        kind = "found" if form.get(f"t-{i}-kind") == "found" else "typed"
+        values = trades.form_values({k: form.get(f"t-{i}-{k}", "") for k in ROW_FIELDS})
+        rows.append({"kind": kind, "values": values, "notes": [], "label": None,
+                     "pick": kind == "typed" or form.get(f"pick-{i}") == "1"})
+    return rows
 
 
 def _tickers(conn):
