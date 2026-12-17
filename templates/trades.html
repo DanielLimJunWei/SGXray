@@ -42,12 +42,16 @@
   <section class="panel trade-add statement-panel" id="statement" aria-labelledby="statement-title">
     <h2 id="statement-title">Add trades from a statement</h2>
     <div class="email-upload">
-      <p class="muted">The quickest way to add many trades at once. Upload your broker's statement and SGXray lists the SGX trades in it for you to check and change, then saves nothing until you press Add. The statement is read once and never kept. <span class="optional">Early: check each trade against your broker.</span></p>
-      <ul class="muted statement-how">
-        <li><b>moomoo:</b> download your monthly or daily statement from the app as a PDF, or copy its text and paste it in.</li>
-        <li><b>IBKR:</b> in Client Portal, Performance &amp; Reports &gt; Statements, run an Activity Statement for the months you want and choose CSV. A Flex Query with a Trades section, as CSV, works too.</li>
-        <li><b>Tiger, Webull or any other broker:</b> press <b>Type them in by hand</b> and copy the trades across from your statement, several at once.</li>
-      </ul>
+      <p class="muted">Add many trades at once: upload your broker's statement, then check each trade before anything is saved.</p>
+      <details class="statement-more">
+        <summary>How to get your statement</summary>
+        <ul class="muted statement-how">
+          <li><b>moomoo:</b> download your monthly or daily statement from the app as a PDF, or copy its text and paste it in.</li>
+          <li><b>IBKR:</b> in Client Portal, Performance &amp; Reports &gt; Statements, run an Activity Statement for the months you want and choose CSV. A Flex Query with a Trades section, as CSV, works too.</li>
+          <li><b>Tiger, Webull or any other broker:</b> press <b>Type them in by hand</b> and copy the trades across from your statement, several at once.</li>
+        </ul>
+        <p class="muted">SGXray reads only the SGX trades and lists them for you to check and change. The statement is read once and never kept. This is new, so check each trade against your broker before you add it.</p>
+      </details>
       <form method="post" action="{{ url_for('trade_statement') }}#statement" enctype="multipart/form-data" class="lookup-form">
         <input type="hidden" name="csrf" value="{{ csrf_token() }}">
         <label for="statement-file">Statement file <span class="optional">PDF or CSV, up to 2 MB</span></label>

@@ -588,7 +588,10 @@ table.data .sub { display: block; font-size: var(--text-xs); }
 .statement-panel .email-upload { margin-bottom: 0; }
 .statement-panel .lookup-form { max-width: 42rem; }   /* the file, Read it and Type them in by hand on one line */
 .statement-panel .lookup-row input[type="file"] { flex: 1 1 16rem; }   /* room for the file's name; the buttons wrap below if needed */
-.statement-panel .statement-how { margin-top: var(--space-3); }
+.statement-more { margin-top: var(--space-2); }
+.statement-more summary { font-size: var(--text-sm); color: var(--color-glow-soft); width: fit-content; cursor: pointer; }
+.statement-more[open] summary { margin-bottom: var(--space-2); }
+.statement-panel .statement-how { margin-top: var(--space-2); }
 .statement-how { margin: 0 0 var(--space-3); padding-left: var(--space-5); font-size: var(--text-sm); max-width: 66ch; }
 .statement-how li + li { margin-top: var(--space-1); }
 .email-upload input[type="file"] { text-transform: none; font: var(--text-sm)/1.4 var(--font-sans); padding: var(--space-2); }
